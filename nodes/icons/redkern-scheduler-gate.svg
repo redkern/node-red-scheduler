@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="60" viewBox="0 0 40 60">
+  <title>Time gate</title>
+  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4">
+    <rect x="9" y="10" width="22" height="18" rx="2.5"/><path d="M9 16h22M15 7v5M25 7v5"/>
+    <path d="M10 50V36M10 39h21M14 39l3-3M20 39l3-3M26 39l3-3M10 50h4"/>
+  </g>
+</svg>

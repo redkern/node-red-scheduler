@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://redkern.com/schemas/node-red-scheduler/event.json",
+  "title": "redkern scheduler event",
+  "type": "object",
+  "required": ["event", "at", "node", "pod"],
+  "properties": {
+    "event": { "enum": ["schedule.added", "schedule.removed", "schedule.paused", "schedule.resumed", "run.fired", "run.manual", "run.skipped", "run.released", "run.timeout", "error"] },
+    "at": { "type": "string" },
+    "node": {
+      "type": "object", "required": ["id"],
+      "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "z": { "type": "string" } }
+    },
+    "schedule": {
+      "type": ["object", "null"],
+      "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "dynamic": { "type": "boolean" } }
+    },
+    "actor": { "type": ["string", "null"] },
+    "source": { "type": ["string", "null"] },
+    "reason": { "type": ["string", "null"] },
+    "before": { "type": ["object", "null"] },
+    "after": { "type": ["object", "null"] },
+    "runId": { "type": ["string", "null"] },
+    "outcome": { "type": ["string", "null"] },
+    "code": { "type": ["string", "null"] },
+    "pod": { "type": "string" }
+  },
+  "additionalProperties": false
+}

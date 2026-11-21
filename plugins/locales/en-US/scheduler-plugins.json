@@ -1,0 +1,58 @@
+{
+  "sidebar": {
+    "label": "Schedules",
+    "search": "Search",
+    "allFlows": "All flows",
+    "allStates": "All states",
+    "timeline": "Timeline",
+    "hours24": "24 h",
+    "days7": "7 days",
+    "axis": "Axis",
+    "pause": "Pause",
+    "pause1h": "1 hour",
+    "pauseEod": "Until end of day",
+    "pauseUntil": "Until date",
+    "pauseForever": "Indefinitely",
+    "resume": "Resume",
+    "release": "Release",
+    "reveal": "Reveal",
+    "confirmRun": "Run __name__ now?",
+    "confirmRelease": "Release run __runId__? The next run may start while this one still works.",
+    "pauseScope": "Cluster: the pause applies to all pods.",
+    "pauseScopeLocal": "No cluster: the pause applies to this instance only.",
+    "notDeployedBadge": "not deployed",
+    "dynamicBadge": "dynamic",
+    "pausedBy": "paused by __by__ at __at__ until __until__",
+    "running": "running __runId__ since __since__ (__duration__ of max __max__)",
+    "noPermission": "Read only: you need the redkern.scheduler.write permission",
+    "crowded": "5+ schedules start in one minute",
+    "state": {
+      "active": "active",
+      "running": "running",
+      "paused": "paused",
+      "error": "error",
+      "disabled": "disabled"
+    },
+    "pauseFlow": "Pause all schedules of the selected flow",
+    "resumeFlow": "Resume all schedules of the selected flow",
+    "colSchedule": "Schedule",
+    "colNext": "Next",
+    "colLast": "Last",
+    "serverTz": "server tz",
+    "addedBy": "added by __actor__ from __source__",
+    "deployFirst": "deploy first",
+    "runNow": "Run now",
+    "selectFlow": "Select a flow first",
+    "done": {
+      "run": "Run: __name__",
+      "pause": "Paused: __name__",
+      "resume": "Resumed: __name__",
+      "release": "Released: __name__"
+    },
+    "confirmBulk": {
+      "pause": "Pause __count__ schedules of this flow?",
+      "resume": "Resume __count__ schedules of this flow?"
+    },
+    "runsInHour": "__count__ runs"
+  }
+}

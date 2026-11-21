@@ -1,0 +1,10 @@
+node_modules/
+coverage/
+reports/
+scratch/
+*.tgz
+.env*
+.DS_Store
+dump.rdb
+redkern-scheduler/
+_to_delete/

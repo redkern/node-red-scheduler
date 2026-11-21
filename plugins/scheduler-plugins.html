@@ -1,0 +1,299 @@
+<style>
+.redkern-scheduler-sb { display: flex; flex-direction: column; height: 100%; position: absolute; top: 0; bottom: 0; left: 0; right: 0; }
+.redkern-scheduler-sb-head { border-top: 3px solid #F5C6D8; padding: 6px; display: flex; gap: 4px; flex-wrap: wrap; align-items: center; background: var(--red-ui-secondary-background); }
+.redkern-scheduler-sb-head input, .redkern-scheduler-sb-head select, .redkern-scheduler-sb-timeline select { height: 26px; padding: 2px 4px; width: auto !important; max-width: 150px; }
+.redkern-scheduler-sb-body { flex: 1 1 auto; overflow: auto; min-height: 80px; }
+.redkern-scheduler-sb-table { width: 100%; border-collapse: collapse; font-size: 0.92em; }
+.redkern-scheduler-sb-table th { text-align: left; position: sticky; top: 0; background: var(--red-ui-secondary-background); padding: 3px 4px; border-bottom: 1px solid var(--red-ui-secondary-border-color); cursor: pointer; }
+.redkern-scheduler-sb-table td { padding: 3px 4px; border-bottom: 1px solid var(--red-ui-secondary-border-color); vertical-align: top; }
+.redkern-scheduler-sb-table tr.notdeployed td { opacity: 0.75; }
+.redkern-scheduler-sb-state { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
+.redkern-scheduler-sb-state.active { background: #5a8; }
+.redkern-scheduler-sb-state.running { background: #5a8; box-shadow: 0 0 0 2px #bdf; }
+.redkern-scheduler-sb-state.paused { background: none; border: 2px solid #4a90d9; width: 7px; height: 7px; }
+.redkern-scheduler-sb-state.error { background: none; border: 2px solid #c00; width: 7px; height: 7px; }
+.redkern-scheduler-sb-state.disabled { background: #999; }
+.redkern-scheduler-sb-actions button { margin: 1px; }
+.redkern-scheduler-sb-sub { color: var(--red-ui-secondary-text-color); font-size: 0.88em; }
+.redkern-scheduler-sb-badge { display: inline-block; padding: 0 4px; border-radius: 3px; font-size: 0.82em; background: #F5C6D8; color: #333; margin-left: 3px; }
+.redkern-scheduler-sb-timeline { flex: 0 0 auto; border-top: 1px solid var(--red-ui-secondary-border-color); padding: 4px 6px; max-height: 40%; overflow: auto; }
+.redkern-scheduler-sb-timeline svg text { fill: var(--red-ui-secondary-text-color); font-size: 10px; }
+</style>
+
+<script type="text/javascript">
+(function () {
+    "use strict";
+    const NS = "@redkern/node-red-scheduler/redkern-scheduler-plugins:";
+    const POLL_MS = 5000;
+    const ROW_HEIGHT = 14;
+
+    function t(key, opts) { return RED._(NS + "sidebar." + key, opts); }
+    function core() { return window.RedkernSchedulerCore; }
+    function canWrite() { return !RED.user || !RED.user.hasPermission || RED.user.hasPermission("redkern.scheduler.write"); }
+    function fmt(ms, tz) {
+        if (!ms) return "";
+        const p = core().tz.createTz().parts(ms, tz === "process" ? undefined : tz);
+        const pad = function (n) { return String(n).padStart(2, "0"); };
+        return pad(p.month) + "-" + pad(p.day) + " " + pad(p.hour) + ":" + pad(p.minute);
+    }
+    function duration(ms) { if (ms >= 3600000) return Math.floor(ms / 3600000) + "h" + Math.round((ms % 3600000) / 60000) + "m"; if (ms >= 60000) return Math.round(ms / 60000) + "m"; return Math.round(ms / 1000) + "s"; }
+
+    RED.plugins.registerPlugin("redkern-scheduler-sidebar", {
+        type: "redkern-scheduler-sidebar",
+        onadd: function () {
+            const content = $('<div class="redkern-scheduler-sb"></div>');
+            const head = $('<div class="redkern-scheduler-sb-head"></div>').appendTo(content);
+            const search = $('<input type="text">').attr("placeholder", t("search")).css("width", "110px").appendTo(head);
+            const flowFilter = $("<select></select>").appendTo(head);
+            const stateFilter = $("<select></select>").appendTo(head);
+            [["", t("allStates")], ["active", t("state.active")], ["running", t("state.running")], ["paused", t("state.paused")], ["error", t("state.error")], ["disabled", t("state.disabled")]].forEach(function (o) { $("<option>").val(o[0]).text(o[1]).appendTo(stateFilter); });
+            const flowPause = $('<button type="button" class="red-ui-button red-ui-button-small"><i class="fa fa-pause"></i></button>').attr("title", t("pauseFlow")).appendTo(head);
+            const flowResume = $('<button type="button" class="red-ui-button red-ui-button-small"><i class="fa fa-play"></i></button>').attr("title", t("resumeFlow")).appendTo(head);
+            const refreshBtn = $('<button type="button" class="red-ui-button red-ui-button-small"><i class="fa fa-refresh"></i></button>').appendTo(head);
+            const readOnly = $('<div class="redkern-scheduler-sb-sub" style="padding:2px 6px"></div>').text(canWrite() ? "" : t("noPermission")).appendTo(content);
+            const body = $('<div class="redkern-scheduler-sb-body"></div>').appendTo(content);
+            const table = $('<table class="redkern-scheduler-sb-table"></table>').appendTo(body);
+            const timelineBox = $('<div class="redkern-scheduler-sb-timeline"></div>').appendTo(content);
+            const tlHead = $('<div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap"></div>').appendTo(timelineBox);
+            $("<b></b>").text(t("timeline")).appendTo(tlHead);
+            const range = $("<select></select>").appendTo(tlHead);
+            $("<option>").val("24").text(t("hours24")).appendTo(range); $("<option>").val("168").text(t("days7")).appendTo(range);
+            const axisTz = $("<select></select>").appendTo(tlHead);
+            const tlSvg = $("<div></div>").appendTo(timelineBox);
+            let snapshot = { nodes: [] };
+            let sortKey = "next";
+            let pollTimer = null;
+            let visible = false;
+
+            RED.sidebar.addTab({
+                id: "redkern-scheduler", label: t("label"), name: t("label"), iconClass: "fa fa-clock-o", content: content,
+                enableOnEdit: true,
+                onchange: function () { visible = true; load(); startPolling(); },
+                onremove: function () { visible = false; stopPolling(); }
+            });
+
+            function startPolling() { stopPolling(); pollTimer = setInterval(function () { if (visible) load(); }, POLL_MS); }
+            function stopPolling() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
+            // RED.comms updates; the poll is the fallback when comms are not delivered (SCH-SB-8).
+            RED.comms.subscribe("redkern/scheduler/state", function () { if (visible) load(); });
+            RED.events.on("deploy", function () { setTimeout(load, 500); });
+            RED.events.on("nodes:change", function () { if (visible) render(); });
+            refreshBtn.on("click", load);
+            [search, flowFilter, stateFilter].forEach(function (el) { el.on("change input", render); });
+            range.on("change", renderTimeline); axisTz.on("change", renderTimeline);
+            flowPause.on("click", function () { bulk("pause"); });
+            flowResume.on("click", function () { bulk("resume"); });
+
+            function load() {
+                $.getJSON("redkern/scheduler/schedules").done(function (snap) { snapshot = snap; render(); }).fail(function (x) {
+                    if (x.status === 503 || x.status === 404) { snapshot = { nodes: [] }; render(); }
+                });
+            }
+
+            /** Rows: runtime schedules plus static ones from the editor (not deployed yet). */
+            function rows() {
+                const out = [];
+                const runtimeIds = new Set();
+                (snapshot.nodes || []).forEach(function (n) {
+                    runtimeIds.add(n.id);
+                    const editorNode = RED.nodes.node(n.id);
+                    n.schedules.forEach(function (s) {
+                        out.push({ node: n, editorNode: editorNode, s: s, notDeployed: Boolean(editorNode && editorNode.changed), dynamic: s.dynamic });
+                    });
+                });
+                RED.nodes.eachNode(function (en) {
+                    if (en.type !== "redkern-scheduler" || runtimeIds.has(en.id)) return;
+                    (en.schedules || []).forEach(function (spec) {
+                        const s = core().model.normalizeSchedule(spec);
+                        const cfg = en.config ? RED.nodes.node(en.config) : null;
+                        const tz = core().model.resolveTz(s.tz, { config: cfg && cfg.timezone, settings: (RED.settings.redkernSchedulerEditor || {}).defaultTz }).tz;
+                        let next = null;
+                        try { const r = core().model.nextRuns(s, { from: Date.now(), count: 1, tz: tz, anchorMs: Date.now() }); next = r[0] ? r[0].at : null; } catch (e) { next = null; }
+                        out.push({ node: { id: en.id, name: en.name, coordination: en.coordination }, editorNode: en, s: { id: s.id, name: s.name, description: core().describe.describe(s), tz: tz, next: next, spec: s, enabled: s.enabled }, notDeployed: true });
+                    });
+                });
+                return out;
+            }
+            function stateOf(r) {
+                if (r.notDeployed && !r.s.lastFiredAt && r.s.run === undefined) return "disabled";
+                if (!r.s.enabled) return "disabled";
+                if (r.s.run) return "running";
+                if (r.s.paused) return "paused";
+                if (r.node.stateLocked) return "error";
+                return r.s.next || r.s.done === false ? "active" : "disabled";
+            }
+
+            function render() {
+                const flows = {};
+                RED.nodes.eachWorkspace(function (ws) { flows[ws.id] = ws.label || ws.id; });
+                const flowSel = flowFilter.val();
+                flowFilter.empty(); $("<option>").val("").text(t("allFlows")).appendTo(flowFilter);
+                Object.keys(flows).forEach(function (id) { $("<option>").val(id).text(flows[id]).appendTo(flowFilter); });
+                flowFilter.val(flowSel || "");
+                const q = search.val().toLowerCase();
+                const list = rows().filter(function (r) {
+                    const z = r.editorNode ? r.editorNode.z : "";
+                    if (flowFilter.val() && z !== flowFilter.val()) return false;
+                    if (stateFilter.val() && stateOf(r) !== stateFilter.val()) return false;
+                    return !q || (r.s.name + " " + (r.node.name || "")).toLowerCase().indexOf(q) >= 0;
+                }).sort(function (a, b) {
+                    if (sortKey === "name") return a.s.name.localeCompare(b.s.name);
+                    return (a.s.next || Infinity) - (b.s.next || Infinity);
+                });
+                table.empty();
+                const header = $("<tr></tr>").appendTo(table);
+                [["name", t("colSchedule")], ["next", t("colNext")], ["last", t("colLast")], ["", ""]].forEach(function (h) {
+                    $("<th></th>").text(h[1]).appendTo(header).on("click", function () { if (h[0]) { sortKey = h[0]; render(); } });
+                });
+                list.forEach(function (r) { renderRow(r, flows); });
+                axisTz.empty();
+                const zones = new Set(["UTC", Intl.DateTimeFormat().resolvedOptions().timeZone]);
+                const cfgTz = (RED.settings.redkernSchedulerEditor || {}).defaultTz; if (cfgTz) zones.add(cfgTz);
+                list.forEach(function (r) { if (r.s.tz && r.s.tz !== "process") zones.add(r.s.tz); });
+                const prev = axisTz.data("value");
+                Array.from(zones).forEach(function (z) { $("<option>").val(z).text(z).appendTo(axisTz); });
+                axisTz.val(prev && zones.has(prev) ? prev : (cfgTz || "UTC"));
+                axisTz.off("change.keep").on("change.keep", function () { axisTz.data("value", axisTz.val()); });
+                renderTimeline(list);
+            }
+
+            function renderRow(r, flows) {
+                const s = r.s;
+                const tr = $("<tr></tr>").toggleClass("notdeployed", r.notDeployed).appendTo(table);
+                const c1 = $("<td></td>").appendTo(tr);
+                $('<span class="redkern-scheduler-sb-state"></span>').addClass(stateOf(r)).attr("title", t("state." + stateOf(r))).appendTo(c1);
+                $("<b></b>").text(s.name).appendTo(c1);
+                if (r.dynamic) $('<span class="redkern-scheduler-sb-badge"></span>').text(t("dynamicBadge")).appendTo(c1);
+                if (r.notDeployed) $('<span class="redkern-scheduler-sb-badge"></span>').text(t("notDeployedBadge")).appendTo(c1);
+                $('<div class="redkern-scheduler-sb-sub"></div>').text((r.node.name || (r.editorNode ? RED.utils.getNodeLabel(r.editorNode) : r.node.id)) + " · " + (r.editorNode ? flows[r.editorNode.z] || "" : "")).appendTo(c1);
+                $('<div class="redkern-scheduler-sb-sub"></div>').text(s.description + " · " + (s.tz === "process" ? t("serverTz") : s.tz)).appendTo(c1);
+                if (s.paused) $('<div class="redkern-scheduler-sb-sub"></div>').text(t("pausedBy", { by: s.pausedBy || "?", at: fmt(s.pausedAt, s.tz), until: s.pausedUntil ? fmt(s.pausedUntil, s.tz) : "∞" })).appendTo(c1);
+                if (s.run) $('<div class="redkern-scheduler-sb-sub"></div>').text(t("running", { runId: String(s.run.runId).slice(0, 8), since: fmt(s.run.startedAt, s.tz), duration: duration(Date.now() - s.run.startedAt), max: duration(s.run.maxRunMs) })).appendTo(c1);
+                if (s.dynamic && s.meta) $('<div class="redkern-scheduler-sb-sub"></div>').text(t("addedBy", { actor: s.meta.actor || "?", source: s.meta.source || "?" })).appendTo(c1);
+                $("<td></td>").text(s.next ? fmt(s.next, s.tz) : "-").appendTo(tr);
+                $("<td></td>").html(s.lastFiredAt ? $("<div>").text(fmt(s.lastFiredAt, s.tz) + " " + (s.lastPod || "")).html() + "<br>" + $("<div>").text((s.lastOutcome || "") + (s.lastDurationMs ? " " + duration(s.lastDurationMs) : "")).html() : "-").appendTo(tr);
+                const act = $('<td class="redkern-scheduler-sb-actions"></td>').appendTo(tr);
+                const deployed = !r.notDeployed;
+                function btn(icon, title, fn, enabled) {
+                    $('<button type="button" class="red-ui-button red-ui-button-small"></button>').append($('<i class="fa"></i>').addClass(icon)).attr("title", enabled === false ? title + " (" + (canWrite() ? t("deployFirst") : t("noPermission")) + ")" : title).prop("disabled", enabled === false).appendTo(act).on("click", fn);
+                }
+                const writable = canWrite() && deployed;
+                btn("fa-play", t("runNow"), function () { confirmAction(t("confirmRun", { name: s.name }), function () { act$(r, "run"); }); }, writable);
+                if (s.paused) btn("fa-play-circle", t("resume"), function () { act$(r, "resume"); }, writable);
+                else btn("fa-pause", t("pause"), function (e) { pauseMenu(e, r); }, writable);
+                if (s.run) btn("fa-unlock", t("release"), function () { confirmAction(t("confirmRelease", { runId: String(s.run.runId).slice(0, 8) }), function () { act$(r, "release"); }); }, writable);
+                btn("fa-crosshairs", t("reveal"), function () { RED.view.reveal(r.node.id); });
+            }
+
+            function confirmAction(text, fn) {
+                const n = RED.notify(text, { modal: true, fixed: true, type: "warning", buttons: [
+                    { text: RED._("common.label.cancel"), click: function () { n.close(); } },
+                    { text: "OK", class: "primary", click: function () { n.close(); fn(); } }
+                ] });
+            }
+
+            function pauseMenu(e, r) {
+                const scope = r.node.coordination === "cluster" ? t("pauseScope") : t("pauseScopeLocal");
+                const endOfDay = (function () {
+                    const tz = r.s.tz === "process" ? undefined : r.s.tz;
+                    const p = core().tz.createTz().parts(Date.now(), tz);
+                    return core().tz.createTz().localToInstant({ year: p.year, month: p.month, day: p.day, hour: 23, minute: 59, second: 59 }, tz || Intl.DateTimeFormat().resolvedOptions().timeZone).ms;
+                })();
+                const n = RED.notify(t("pause") + " " + r.s.name + "? " + scope, { modal: true, fixed: true, type: "info", buttons: [
+                    { text: t("pause1h"), click: function () { n.close(); act$(r, "pause", { forS: 3600 }); } },
+                    { text: t("pauseEod"), click: function () { n.close(); act$(r, "pause", { until: endOfDay }); } },
+                    { text: t("pauseUntil"), click: function () {
+                        n.close();
+                        const input = $('<input type="datetime-local">');
+                        const d = RED.notify($("<div></div>").append($("<p></p>").text(t("pauseUntil"))).append(input), { modal: true, fixed: true, buttons: [
+                            { text: RED._("common.label.cancel"), click: function () { d.close(); } },
+                            { text: "OK", class: "primary", click: function () {
+                                const f = core().model.parseLocalDateTime(input.val());
+                                if (!f) return;
+                                const tz = r.s.tz === "process" ? Intl.DateTimeFormat().resolvedOptions().timeZone : r.s.tz;
+                                d.close(); act$(r, "pause", { until: core().tz.createTz().localToInstant(f, tz).ms });
+                            } }
+                        ] });
+                    } },
+                    { text: t("pauseForever"), click: function () { n.close(); act$(r, "pause", {}); } },
+                    { text: RED._("common.label.cancel"), click: function () { n.close(); } }
+                ] });
+                void e;
+            }
+
+            function act$(r, action, extra) {
+                $.ajax({ url: "redkern/scheduler/action", method: "POST", contentType: "application/json",
+                    data: JSON.stringify(Object.assign({ action: action, node: r.node.id, schedule: r.s.id }, extra || {})) })
+                    .done(function () { RED.notify(t("done." + action, { name: r.s.name }), "success"); load(); })
+                    .fail(function (x) { RED.notify((x.responseJSON && x.responseJSON.error) || x.statusText, x.status === 403 ? "error" : "warning"); });
+            }
+
+            function bulk(action) {
+                const z = flowFilter.val();
+                if (!z) { RED.notify(t("selectFlow"), "warning"); return; }
+                const targets = (snapshot.nodes || []).filter(function (n) { const en = RED.nodes.node(n.id); return en && en.z === z; });
+                confirmAction(t("confirmBulk." + action, { count: targets.reduce(function (a, n) { return a + n.schedules.length; }, 0) }), function () {
+                    targets.forEach(function (n) { act$({ node: n, s: { id: "*", name: n.name || n.id } }, action); });
+                });
+            }
+
+            /** Timeline 24 h / 7 days with run density per hour and crowded minutes (SCH-SB-4). */
+            function renderTimeline(listArg) {
+                const list = Array.isArray(listArg) ? listArg : rows();
+                const hours = Number(range.val());
+                const from = Date.now();
+                const to = from + hours * 3600000;
+                const width = Math.max(260, timelineBox.width() - 10);
+                const left = 90;
+                const x = function (ms) { return left + (ms - from) / (to - from) * (width - left - 4); };
+                const zone = axisTz.val() || "UTC";
+                const perHour = new Array(hours).fill(0);
+                const perMinute = new Map();
+                const tracks = [];
+                list.forEach(function (r) {
+                    const spec = r.s.spec || null;
+                    if (!spec || !r.s.enabled) return;
+                    let runs = [];
+                    try { runs = core().model.nextRuns(core().model.normalizeSchedule(spec), { from: from, count: 2000, tz: r.s.tz, anchorMs: from, horizonMs: to - from }); } catch (e) { runs = []; }
+                    runs.forEach(function (run) {
+                        perHour[Math.min(hours - 1, Math.floor((run.at - from) / 3600000))]++;
+                        const m = Math.floor(run.at / 60000);
+                        if (!perMinute.has(m)) perMinute.set(m, new Set());
+                        perMinute.get(m).add(r.node.id + "/" + r.s.id);
+                    });
+                    tracks.push({ r: r, runs: runs });
+                });
+                const crowdedHours = new Set();
+                perMinute.forEach(function (set, m) { if (set.size >= 5) crowdedHours.add(Math.floor((m * 60000 - from) / 3600000)); });
+                const histH = 30;
+                const height = histH + 16 + tracks.length * ROW_HEIGHT + 4;
+                const max = Math.max(1, Math.max.apply(null, perHour));
+                let svg = '<svg width="' + width + '" height="' + height + '" role="img" aria-label="Timeline">';
+                perHour.forEach(function (c, i) {
+                    const bx = x(from + i * 3600000); const bw = Math.max(1, x(from + (i + 1) * 3600000) - bx - 1); const bh = Math.round(c / max * (histH - 4));
+                    svg += '<rect x="' + bx + '" y="' + (histH - bh) + '" width="' + bw + '" height="' + bh + '" fill="' + (crowdedHours.has(i) ? "#e06c75" : "#e88fb3") + '"><title>' + t("runsInHour", { count: c }) + (crowdedHours.has(i) ? ", " + t("crowded") : "") + "</title></rect>";
+                });
+                const tickStep = hours <= 24 ? (width < 420 ? 6 : 3) : (width < 420 ? 48 : 24);
+                for (let i = 0; i <= hours; i += tickStep) {
+                    const ms = from + i * 3600000;
+                    svg += '<text x="' + x(ms) + '" y="' + (histH + 12) + '">' + $("<div>").text(fmt(ms, zone).slice(hours <= 24 ? 6 : 0, hours <= 24 ? 11 : 5)).html() + "</text>";
+                }
+                tracks.forEach(function (tr, i) {
+                    const y = histH + 16 + i * ROW_HEIGHT;
+                    svg += '<text x="0" y="' + (y + 10) + '">' + $("<div>").text(tr.r.s.name.slice(0, 14)).html() + "</text>";
+                    if (tr.r.s.paused) {
+                        const pu = tr.r.s.pausedUntil ? Math.min(to, tr.r.s.pausedUntil) : to;
+                        svg += '<rect x="' + left + '" y="' + y + '" width="' + Math.max(0, x(pu) - left) + '" height="' + (ROW_HEIGHT - 3) + '" fill="#999" opacity="0.3"><title>' + t("state.paused") + '</title></rect>';
+                    }
+                    if (tr.r.s.run) svg += '<rect x="' + left + '" y="' + (y + 3) + '" width="' + Math.max(2, x(Math.min(to, tr.r.s.run.startedAt + tr.r.s.run.maxRunMs)) - left) + '" height="5" fill="#4a90d9"><title>' + t("state.running") + '</title></rect>';
+                    tr.runs.forEach(function (run) {
+                        svg += '<circle cx="' + x(run.at) + '" cy="' + (y + 5) + '" r="2.5" fill="' + (run.excluded ? "#999" : "#c2457a") + '"' + (tr.r.notDeployed ? ' stroke-dasharray="2 1" fill-opacity="0.3" stroke="#c2457a"' : "") + "><title>" + fmt(run.at, tr.r.s.tz) + "</title></circle>";
+                    });
+                });
+                svg += "</svg>";
+                tlSvg.html(svg);
+            }
+        }
+    });
+})();
+</script>

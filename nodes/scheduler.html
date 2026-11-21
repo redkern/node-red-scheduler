@@ -1,0 +1,1678 @@
+<script src="resources/@redkern/node-red-scheduler/scheduler-core.js"></script>
+
+<style>
+.redkern-scheduler-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+.redkern-scheduler-row > label { width: 110px; margin: 0; }
+.redkern-scheduler-hint { color: var(--red-ui-secondary-text-color); font-size: 0.9em; margin: 2px 0 8px 116px; }
+.redkern-scheduler-seg { display: inline-flex; border: 1px solid var(--red-ui-form-input-border-color); border-radius: 4px; overflow: hidden; }
+.redkern-scheduler-seg button { border: 0; border-right: 1px solid var(--red-ui-form-input-border-color); background: var(--red-ui-form-input-background); color: var(--red-ui-form-text-color); padding: 3px 9px; cursor: pointer; }
+.redkern-scheduler-seg button:last-child { border-right: 0; }
+.redkern-scheduler-seg button.selected { background: #F5C6D8; color: #333; font-weight: 600; }
+.redkern-scheduler-seg button:focus-visible { outline: 2px solid var(--red-ui-form-input-focus-color); outline-offset: -2px; }
+.redkern-scheduler-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; margin: 2px; border-radius: 10px; border: 1px solid var(--red-ui-form-input-border-color); background: var(--red-ui-secondary-background); cursor: pointer; user-select: none; }
+.redkern-scheduler-chip.on { background: #F5C6D8; color: #333; border-color: #e5a3bd; }
+.redkern-scheduler-chip .fa { opacity: 0.7; }
+.redkern-scheduler-card { border: 1px solid var(--red-ui-secondary-border-color); border-radius: 4px; padding: 6px 8px; margin: 6px 0; background: var(--red-ui-secondary-background); }
+.redkern-scheduler-badge { display: inline-block; padding: 0 6px; border-radius: 3px; font-size: 0.85em; background: var(--red-ui-tertiary-background, #eee); color: var(--red-ui-primary-text-color); margin-right: 4px; }
+.redkern-scheduler-badge.pink { background: #F5C6D8; color: #333; }
+.redkern-scheduler-head { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.redkern-scheduler-head .redkern-scheduler-desc { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.redkern-scheduler-issue { padding: 3px 6px; margin: 3px 0; border-left: 3px solid; font-size: 0.92em; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.redkern-scheduler-issue.error { border-color: var(--red-ui-text-color-error, #c00); background: rgba(204, 0, 0, 0.06); }
+.redkern-scheduler-issue.warning { border-color: #e6a700; background: rgba(230, 167, 0, 0.08); }
+.redkern-scheduler-issue.info { border-color: #4a90d9; background: rgba(74, 144, 217, 0.07); }
+.redkern-scheduler-issue code { font-size: 0.85em; opacity: 0.7; }
+.redkern-scheduler-preview { display: grid; grid-template-columns: 1fr; gap: 4px; margin-top: 6px; }
+.redkern-scheduler-runs { font-family: var(--red-ui-monospace-font, monospace); font-size: 0.88em; border-collapse: collapse; width: 100%; }
+.redkern-scheduler-runs td { padding: 1px 6px 1px 0; white-space: nowrap; }
+.redkern-scheduler-runs tr.excluded td { text-decoration: line-through; opacity: 0.6; }
+.redkern-scheduler-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; font-size: 0.8em; margin-top: 4px; }
+.redkern-scheduler-cal div { text-align: center; padding: 2px 0; border-radius: 2px; background: var(--red-ui-form-input-background); }
+.redkern-scheduler-cal div.head { background: none; color: var(--red-ui-secondary-text-color); }
+.redkern-scheduler-cal div.has { background: #F5C6D8; color: #333; }
+.redkern-scheduler-cal div.excluded { text-decoration: line-through; opacity: 0.6; }
+.redkern-scheduler-cal div.paused { background-image: repeating-linear-gradient(45deg, transparent 0 3px, rgba(0,0,0,0.08) 3px 6px); }
+.redkern-scheduler-grid { display: grid; grid-template-columns: 34px repeat(48, minmax(5px, 1fr)); gap: 1px; user-select: none; outline: none; }
+.redkern-scheduler-grid div { height: 16px; background: var(--red-ui-secondary-background); border: 1px solid var(--red-ui-secondary-border-color); box-sizing: border-box; border-radius: 1px; }
+.redkern-scheduler-grid div.label { background: none; border: 0; font-size: 0.8em; line-height: 16px; color: var(--red-ui-secondary-text-color); }
+.redkern-scheduler-grid div.on { background: #e88fb3; border-color: #d0709a; }
+.redkern-scheduler-grid div.cursor { outline: 2px solid var(--red-ui-form-input-focus-color); outline-offset: -1px; }
+.redkern-scheduler-grid-hours { display: grid; grid-template-columns: 34px repeat(24, 1fr); font-size: 0.75em; color: var(--red-ui-secondary-text-color); }
+.redkern-scheduler-tabbody { padding-top: 8px; }
+</style>
+
+<script type="text/javascript">
+(function () {
+    "use strict";
+    const NS = "@redkern/node-red-scheduler/redkern-scheduler:";
+    const COLOR = "#F5C6D8";
+    const CATEGORY = "redkern scheduler";
+    const core = window.RedkernSchedulerCore;
+    const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+    const DAY_LABEL = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" };
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const WEEKDAY_NUM = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+
+    function t(key, opts) {
+        const value = RED._(NS + key, opts);
+        return value === NS + key ? key.split(".").pop() : value;
+    }
+    function esc(value) { return $("<div>").text(value === undefined || value === null ? "" : String(value)).html(); }
+    function editorSettings() { return RED.settings.redkernSchedulerEditor || {}; }
+    function configNode(id) { return id && id !== "_ADD_" ? RED.nodes.node(id) : null; }
+    function tzDefaults(configId) {
+        const cfg = configNode(configId);
+        return { config: cfg && cfg.timezone ? cfg.timezone : "", settings: editorSettings().defaultTz || "" };
+    }
+    function calendarFor(configId) {
+        const cfg = configNode(configId);
+        return core.model.createCalendar(cfg && Array.isArray(cfg.calendar) ? cfg.calendar : []);
+    }
+    function browserTz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return "UTC"; } }
+    const tzApi = core.tz.createTz();
+    function wall(ms, tz) {
+        const p = tzApi.parts(ms, tz === "process" ? undefined : tz);
+        const pad = (n) => String(n).padStart(2, "0");
+        return { date: p.year + "-" + pad(p.month) + "-" + pad(p.day), time: pad(p.hour) + ":" + pad(p.minute) + (p.second ? ":" + pad(p.second) : ""), weekday: WEEKDAY_NUM[p.weekday], parts: p };
+    }
+    function relative(ms) {
+        const d = Math.max(0, ms - Date.now());
+        const h = Math.floor(d / 3600000); const m = Math.floor((d % 3600000) / 60000);
+        if (d >= 172800000) return "in " + Math.round(d / 86400000) + "d";
+        if (h) return "in " + h + "h " + m + "m";
+        if (m) return "in " + m + "m";
+        return "in " + Math.max(1, Math.round(d / 1000)) + "s";
+    }
+    function zoneOptions() {
+        if (!zoneOptions.cache) zoneOptions.cache = core.tz.zoneList();
+        return zoneOptions.cache;
+    }
+    function ensureZoneDatalist() {
+        if ($("#redkern-scheduler-zones").length) return;
+        const list = $('<datalist id="redkern-scheduler-zones"></datalist>');
+        zoneOptions().forEach(function (z) { $("<option>").attr("value", z).appendTo(list); });
+        list.appendTo(document.body);
+    }
+
+    /** Segmented control without free text (SCH-UI-3, SCH-UI-32). */
+    function segmented(container, options, value, onChange) {
+        const seg = $('<span class="redkern-scheduler-seg" role="radiogroup"></span>').appendTo(container);
+        options.forEach(function (o) {
+            const b = $('<button type="button" role="radio"></button>').text(o.label).attr("data-value", o.value).appendTo(seg);
+            if (o.disabled) b.prop("disabled", true).attr("title", o.title || "");
+            b.on("click", function (e) { e.preventDefault(); seg.find("button").removeClass("selected").attr("aria-checked", "false"); b.addClass("selected").attr("aria-checked", "true"); onChange(o.value); });
+        });
+        seg.find('button[data-value="' + value + '"]').addClass("selected").attr("aria-checked", "true");
+        return seg;
+    }
+    function stepper(container, value, min, max, onChange, width) {
+        const input = $('<input type="number" step="1">').attr({ min: min, max: max }).css("width", width || "70px").val(value).appendTo(container);
+        input.on("change input", function () {
+            let v = Number(input.val());
+            if (!Number.isFinite(v)) return;
+            onChange(Math.round(v));
+        });
+        return input;
+    }
+    function timeInput(container, value, onChange) {
+        const input = $('<input type="time" step="60">').css("width", "110px").val(value || "").appendTo(container);
+        input.on("change", function () { onChange(input.val()); });
+        return input;
+    }
+    /** Day chips with Weekdays / Weekends / Every day quick buttons. */
+    function dayChips(container, days, onChange) {
+        const list = days === "*" || !days ? DAYS.slice() : days.slice();
+        const wrap = $("<span></span>").appendTo(container);
+        function render() {
+            wrap.empty();
+            DAYS.forEach(function (d) {
+                const chip = $('<span class="redkern-scheduler-chip" tabindex="0" role="checkbox"></span>').text(DAY_LABEL[d]).appendTo(wrap);
+                const on = list.indexOf(d) >= 0;
+                chip.toggleClass("on", on).attr("aria-checked", on ? "true" : "false");
+                chip.on("click keydown", function (e) {
+                    if (e.type === "keydown" && e.key !== " " && e.key !== "Enter") return;
+                    e.preventDefault();
+                    const i = list.indexOf(d);
+                    if (i >= 0) { if (list.length > 1) list.splice(i, 1); } else list.push(d);
+                    list.sort(function (a, b) { return DAYS.indexOf(a) - DAYS.indexOf(b); });
+                    render(); emit();
+                });
+            });
+            [["weekdays", ["mon", "tue", "wed", "thu", "fri"]], ["weekends", ["sat", "sun"]], ["everyDay", DAYS]].forEach(function (q) {
+                $('<button type="button" class="red-ui-button red-ui-button-small"></button>').text(t("scheduler." + q[0])).css("margin-left", "4px").appendTo(wrap).on("click", function (e) {
+                    e.preventDefault(); list.length = 0; q[1].forEach(function (x) { list.push(x); }); render(); emit();
+                });
+            });
+        }
+        function emit() { onChange(list.length === 7 ? "*" : list.slice()); }
+        render();
+    }
+    /** Time chips HH:MM with an input and an Add button (SCH-UI-6). */
+    function timeChips(container, times, onChange) {
+        const list = (times || []).slice();
+        const wrap = $("<span></span>").appendTo(container);
+        function render() {
+            wrap.empty();
+            list.slice().sort().forEach(function (tm) {
+                const chip = $('<span class="redkern-scheduler-chip on"></span>').text(tm.length === 8 && /:00$/.test(tm) ? tm.slice(0, 5) : tm).appendTo(wrap);
+                $('<i class="fa fa-times" tabindex="0" role="button"></i>').attr("aria-label", t("common.remove") + " " + tm).appendTo(chip).on("click keydown", function (e) {
+                    if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+                    if (list.length <= 1) return;
+                    list.splice(list.indexOf(tm), 1); render(); onChange(list.slice());
+                });
+            });
+            const input = timeInput(wrap, "", function () {});
+            $('<button type="button" class="red-ui-button red-ui-button-small"><i class="fa fa-plus"></i></button>').attr("aria-label", t("common.add")).appendTo(wrap).on("click", function (e) {
+                e.preventDefault();
+                const v = input.val();
+                if (!/^\d{2}:\d{2}$/.test(v) || list.indexOf(v) >= 0) return;
+                list.push(v); render(); onChange(list.slice());
+            });
+        }
+        render();
+    }
+    function tzField(container, value, placeholder, onChange) {
+        ensureZoneDatalist();
+        const input = $('<input type="text" list="redkern-scheduler-zones" autocomplete="off">').css("width", "220px").attr("placeholder", placeholder).val(value || "").appendTo(container);
+        const now = $('<span class="redkern-scheduler-hint" style="margin:0 0 0 6px"></span>').appendTo(container);
+        function update() {
+            const zone = input.val() || placeholder.split(",")[0];
+            try { now.text(core.tz.createTz().isValid(zone) && zone !== "process" ? t("ui.nowAt", { time: wall(Date.now(), zone).time }) : ""); } catch (e) { now.text(""); }
+        }
+        input.on("change input", function () { update(); onChange(input.val().trim()); });
+        update();
+        return input;
+    }
+    function renderIssues(container, issues, onFix) {
+        container.empty();
+        issues.forEach(function (i) {
+            const row = $('<div class="redkern-scheduler-issue"></div>').addClass(i.level).appendTo(container);
+            $('<i class="fa"></i>').addClass(i.level === "error" ? "fa-times-circle" : i.level === "warning" ? "fa-exclamation-triangle" : "fa-info-circle").appendTo(row);
+            $("<span></span>").text(i.key ? t("validation." + i.key, i.params) : i.message).appendTo(row);
+            $("<code></code>").text(i.code).appendTo(row);
+            if (i.fix && onFix) {
+                const fixes = i.fix.options && i.fix.options.length ? i.fix.options : [i.fix];
+                fixes.forEach(function (f) {
+                    $('<button type="button" class="red-ui-button red-ui-button-small"></button>').text(f.key ? t("fix." + f.key, f.params) : f.label).appendTo(row).on("click", function (e) { e.preventDefault(); onFix(f, i); });
+                });
+            }
+        });
+    }
+
+    /** 7 x 48 half-hour grid: click and drag paints, Shift erases, arrows and Space work (SCH-UI-22, SCH-UI-25). */
+    function weekGrid(container, grid, onChange) {
+        const hours = $('<div class="redkern-scheduler-grid-hours"><span></span></div>').appendTo(container);
+        for (let h = 0; h < 24; h++) $("<span></span>").text(h % 3 === 0 ? String(h).padStart(2, "0") : "").appendTo(hours);
+        const el = $('<div class="redkern-scheduler-grid" tabindex="0" role="grid"></div>').attr("aria-label", t("gate.gridLabel")).appendTo(container);
+        const cells = [];
+        let painting = null;
+        let cursor = { d: 0, s: 18 };
+        let anchor = null;
+        DAYS.forEach(function (d, di) {
+            $('<div class="label"></div>').text(DAY_LABEL[d]).appendTo(el);
+            cells[di] = [];
+            for (let s = 0; s < 48; s++) {
+                const c = $("<div></div>").attr({ role: "gridcell", title: DAY_LABEL[d] + " " + String(Math.floor(s / 2)).padStart(2, "0") + ":" + (s % 2 ? "30" : "00") }).appendTo(el);
+                c.toggleClass("on", grid[di][s]);
+                c.on("mousedown", function (e) { e.preventDefault(); painting = !e.shiftKey; set(di, s, painting); el.trigger("focus"); });
+                c.on("mouseenter", function () { if (painting !== null) set(di, s, painting); });
+                cells[di][s] = c;
+            }
+        });
+        $(document).on("mouseup.redkernGrid", function () { if (painting !== null) { painting = null; onChange(grid); } });
+        function set(di, s, value) { grid[di][s] = value; cells[di][s].toggleClass("on", value); }
+        function drawCursor() { el.find(".cursor").removeClass("cursor"); cells[cursor.d][cursor.s].addClass("cursor"); }
+        el.on("focus", drawCursor);
+        el.on("blur", function () { el.find(".cursor").removeClass("cursor"); });
+        el.on("keydown", function (e) {
+            const moves = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] };
+            if (moves[e.key]) {
+                e.preventDefault();
+                if (e.shiftKey && !anchor) anchor = { d: cursor.d, s: cursor.s, value: grid[cursor.d][cursor.s] };
+                cursor = { d: Math.min(6, Math.max(0, cursor.d + moves[e.key][0])), s: Math.min(47, Math.max(0, cursor.s + moves[e.key][1])) };
+                if (e.shiftKey && anchor) {
+                    for (let d = Math.min(anchor.d, cursor.d); d <= Math.max(anchor.d, cursor.d); d++) for (let s = Math.min(anchor.s, cursor.s); s <= Math.max(anchor.s, cursor.s); s++) set(d, s, anchor.value);
+                    onChange(grid);
+                }
+                drawCursor();
+            } else if (e.key === " ") {
+                e.preventDefault(); set(cursor.d, cursor.s, !grid[cursor.d][cursor.s]); onChange(grid);
+            }
+        });
+        el.on("keyup", function (e) { if (e.key === "Shift") anchor = null; });
+        return { destroy: function () { $(document).off("mouseup.redkernGrid"); } };
+    }
+
+    // Shared helpers for the other script blocks of this file.
+    window.RedkernSchedulerEditor = { t: t, esc: esc, core: core, COLOR: COLOR, CATEGORY: CATEGORY, DAYS: DAYS, DAY_LABEL: DAY_LABEL, MONTHS: MONTHS,
+        editorSettings: editorSettings, configNode: configNode, tzDefaults: tzDefaults, calendarFor: calendarFor, browserTz: browserTz, wall: wall, relative: relative,
+        segmented: segmented, stepper: stepper, timeInput: timeInput, dayChips: dayChips, timeChips: timeChips, tzField: tzField, renderIssues: renderIssues, weekGrid: weekGrid };
+})();
+</script>
+
+<script type="text/javascript">
+(function () {
+    "use strict";
+    const E = window.RedkernSchedulerEditor;
+    const t = E.t;
+
+    function setupTabs(id, names, prefix) {
+        const tabs = RED.tabs.create({ id: id, onchange: function (tab) {
+            $("." + prefix + "-tab").hide();
+            $("#" + tab.id + "-body").show();
+        } });
+        names.forEach(function (n) { tabs.addTab({ id: prefix + "-" + n[0], label: n[1] }); });
+        tabs.activateTab(prefix + "-" + names[0][0]);
+        return tabs;
+    }
+
+    RED.nodes.registerType("redkern-scheduler-config", {
+        category: "config",
+        color: E.COLOR,
+        defaults: {
+            name: { value: "" },
+            timezone: { value: "", validate: function (v) { return !v || E.core.tz.createTz().isValid(v); } },
+            namespace: { value: "" },
+            redisMode: { value: "none" },
+            redisHost: { value: "" },
+            redisPort: { value: 6379 },
+            redisNodes: { value: "[]" },
+            redisDb: { value: 0 },
+            redisTls: { value: false },
+            stateStore: { value: "file" },
+            stateContextStore: { value: "" },
+            calendar: { value: [] },
+            windows: { value: [] },
+            limits: { value: [], validate: function (v) {
+                const names = (v || []).map(function (l) { return l.name; });
+                return names.every(function (n, i) { return n && names.indexOf(n) === i; });
+            } }
+        },
+        credentials: { username: { type: "text" }, password: { type: "password" } },
+        label: function () {
+            const ns = this.namespace || (this.redisMode === "none" ? "local" : "no namespace");
+            return this.name || (ns + " · " + (this.timezone || E.editorSettings().defaultTz || "server tz"));
+        },
+        oneditprepare: function () {
+            const node = this;
+            setupTabs("node-config-input-redkern-scheduler-tabs", [["general", t("common.general")], ["cluster", t("config.cluster")], ["state", t("config.state")], ["calendar", t("config.calendar")], ["windows", t("config.windows")], ["limits", t("config.limits")]], "redkern-scheduler-config");
+            E.tzField($("#node-config-input-timezone-holder"), node.timezone, (E.editorSettings().defaultTz || E.browserTz()) + ", " + t("common.default"), function (v) { $("#node-config-input-timezone").val(v); });
+            function redisVisibility() {
+                const mode = $("#node-config-input-redisMode").val();
+                $(".redkern-scheduler-redis").toggle(mode !== "none");
+                $(".redkern-scheduler-redis-standalone").toggle(mode === "standalone");
+                $(".redkern-scheduler-redis-cluster").toggle(mode === "cluster");
+            }
+            $("#node-config-input-redisMode").on("change", redisVisibility);
+            redisVisibility();
+            $("#node-config-input-stateStore").on("change", function () { $(".redkern-scheduler-state-context").toggle($(this).val() === "context"); }).trigger("change");
+            // Path and last write of the state file, from the deployed nodes using this config (SCH-UI-27).
+            $.getJSON("redkern/scheduler/schedules").done(function (snap) {
+                const n = (snap.nodes || []).find(function (x) { return x.config === node.id && x.stateFile; });
+                if (n) $("#redkern-scheduler-state-info").text(t("config.stateInfo", { file: n.stateFile, at: n.stateWrittenAt ? new Date(n.stateWrittenAt).toLocaleString() : "-" }));
+            });
+            $("#redkern-scheduler-test").on("click", function (e) {
+                e.preventDefault();
+                const out = $("#redkern-scheduler-test-result").text("...");
+                $.ajax({ url: "redkern/scheduler/config/test", method: "POST", contentType: "application/json", data: JSON.stringify({ id: node.id }) })
+                    .done(function (r) { out.text(r.ok ? t("config.testOk") : t("config.testFailed")); })
+                    .fail(function (x) { out.text((x.responseJSON && x.responseJSON.error) || x.statusText); });
+            });
+
+            // Calendar exclusions (SCH-UI-27).
+            const cal = $("#node-config-input-calendar-list").css("min-height", "120px").editableList({
+                addItem: function (row, i, data) {
+                    const r = $('<div class="redkern-scheduler-row"></div>').appendTo(row);
+                    $('<input type="date" class="node-input-from">').val(data.from || "").appendTo(r);
+                    $("<span>-</span>").appendTo(r);
+                    $('<input type="date" class="node-input-to">').val(data.to || "").appendTo(r);
+                    $('<input type="text" class="node-input-name">').attr("placeholder", t("common.name")).css("flex", "1").val(data.name || "").appendTo(r);
+                },
+                removable: true, sortable: false, height: 220
+            });
+            (node.calendar || []).forEach(function (c) { cal.editableList("addItem", c); });
+            function upcoming() {
+                const today = E.wall(Date.now(), E.browserTz()).date;
+                const n = cal.editableList("items").toArray().filter(function (row) { return ($(row).find(".node-input-to").val() || $(row).find(".node-input-from").val()) >= today; }).length;
+                $("#redkern-scheduler-upcoming").text(t("config.upcoming", { count: n }));
+            }
+            cal.on("change", upcoming); upcoming();
+            $("#redkern-scheduler-csv-apply").on("click", function (e) {
+                e.preventDefault();
+                $("#redkern-scheduler-csv").val().split(/\r?\n/).forEach(function (line) {
+                    const m = /^\s*(\d{4}-\d{2}-\d{2})\s*(?:\.\.(\d{4}-\d{2}-\d{2}))?\s*[,;]\s*(.*)$/.exec(line);
+                    if (m) cal.editableList("addItem", { from: m[1], to: m[2] || "", name: m[3].trim() });
+                });
+                $("#redkern-scheduler-csv").val(""); upcoming();
+            });
+
+            // Named windows, the same grid as in the time gate.
+            const grids = [];
+            const win = $("#node-config-input-windows-list").css("min-height", "120px").editableList({
+                addItem: function (row, i, data) {
+                    const w = { id: data.id || E.core.model.makeId(), name: data.name || "window-" + (i + 1), tz: data.tz || "", days: data.days || {} };
+                    row.data("window", w);
+                    const r = $('<div class="redkern-scheduler-row"></div>').appendTo(row);
+                    $('<input type="text">').attr("placeholder", t("common.name")).val(w.name).appendTo(r).on("change", function () { w.name = $(this).val(); });
+                    E.tzField(r, w.tz, t("common.default"), function (v) { w.tz = v; });
+                    const g = E.core.window.toGrid(w);
+                    const holder = $("<div></div>").appendTo(row);
+                    grids.push(E.weekGrid(holder, g, function (grid) { w.days = E.core.window.fromGrid(grid, w.tz).days; }));
+                },
+                removable: true, height: 360
+            });
+            (node.windows || []).forEach(function (w) { win.editableList("addItem", w); });
+            this._redkernGrids = grids;
+
+            // Named rate limits, the same as in the rate limit node.
+            const lim = $("#node-config-input-limits-list").css("min-height", "120px").editableList({
+                addItem: function (row, i, data) {
+                    const l = { id: data.id || E.core.model.makeId(), name: data.name || "limit-" + (i + 1), rate: data.rate || { value: 10, per: "s" }, burst: data.burst || 1 };
+                    row.data("limit", l);
+                    const r = $('<div class="redkern-scheduler-row"></div>').appendTo(row);
+                    $('<input type="text">').attr("placeholder", t("common.name")).css("width", "140px").val(l.name).appendTo(r).on("change", function () { l.name = $(this).val().trim(); });
+                    E.stepper(r, l.rate.value, 1, 1000000, function (v) { l.rate.value = v; });
+                    $("<span>/</span>").appendTo(r);
+                    E.segmented(r, [{ value: "s", label: t("units.second") }, { value: "m", label: t("units.minute") }, { value: "h", label: t("units.hour") }, { value: "d", label: t("units.day") }], l.rate.per, function (v) { l.rate.per = v; });
+                    $("<span></span>").text(t("limit.burst")).appendTo(r);
+                    E.stepper(r, l.burst, 1, 100000, function (v) { l.burst = v; }, "60px");
+                },
+                removable: true, height: 220
+            });
+            (node.limits || []).forEach(function (l) { lim.editableList("addItem", l); });
+        },
+        oneditsave: function () {
+            const node = this;
+            node.calendar = $("#node-config-input-calendar-list").editableList("items").toArray().map(function (row) {
+                const r = $(row);
+                const from = r.find(".node-input-from").val();
+                const to = r.find(".node-input-to").val();
+                const out = { from: from, name: r.find(".node-input-name").val() };
+                if (to && to !== from) out.to = to;
+                return out;
+            }).filter(function (c) { return c.from; }).sort(function (a, b) { return a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
+            node.windows = $("#node-config-input-windows-list").editableList("items").toArray().map(function (row) {
+                const w = $(row).data("window");
+                return { id: w.id, name: w.name, tz: w.tz, days: E.core.window.normalizeWindow(w).days };
+            });
+            node.limits = $("#node-config-input-limits-list").editableList("items").toArray().map(function (row) {
+                const l = $(row).data("limit");
+                return { id: l.id, name: l.name, rate: { value: l.rate.value, per: l.rate.per }, burst: l.burst };
+            });
+            (this._redkernGrids || []).forEach(function (g) { g.destroy(); });
+        },
+        oneditcancel: function () { (this._redkernGrids || []).forEach(function (g) { g.destroy(); }); }
+    });
+})();
+</script>
+
+<script type="text/html" data-template-name="redkern-scheduler-config">
+    <div class="form-row"><label for="node-config-input-name"><i class="fa fa-tag"></i> <span data-i18n="common.name"></span></label><input type="text" id="node-config-input-name"></div>
+    <div class="form-row"><ul id="node-config-input-redkern-scheduler-tabs"></ul></div>
+    <div class="redkern-scheduler-tabbody">
+        <div id="redkern-scheduler-config-general-body" class="redkern-scheduler-config-tab">
+            <div class="form-row redkern-scheduler-row"><label><i class="fa fa-globe"></i> <span data-i18n="common.timezone"></span></label><input type="hidden" id="node-config-input-timezone"><span id="node-config-input-timezone-holder"></span></div>
+            <div class="form-row"><label for="node-config-input-namespace"><span data-i18n="config.namespace"></span></label><input type="text" id="node-config-input-namespace" placeholder="${REDKERN_SCHEDULER_NAMESPACE}"></div>
+        </div>
+        <div id="redkern-scheduler-config-cluster-body" class="redkern-scheduler-config-tab" style="display:none">
+            <div class="form-row"><label for="node-config-input-redisMode"><span data-i18n="config.redis"></span></label>
+                <select id="node-config-input-redisMode"><option value="none" data-i18n="config.redisNone"></option><option value="standalone" data-i18n="config.redisStandalone"></option><option value="cluster" data-i18n="config.redisCluster"></option></select></div>
+            <div class="form-row redkern-scheduler-redis redkern-scheduler-redis-standalone"><label for="node-config-input-redisHost"><span data-i18n="config.host"></span></label><input type="text" id="node-config-input-redisHost" placeholder="${REDIS_HOST}" style="width:50%"> <input type="text" id="node-config-input-redisPort" style="width:70px"></div>
+            <div class="form-row redkern-scheduler-redis redkern-scheduler-redis-cluster"><label for="node-config-input-redisNodes"><span data-i18n="config.nodes"></span></label><input type="text" id="node-config-input-redisNodes" placeholder='[{"host":"${REDIS_HOST}","port":6379}]'></div>
+            <div class="form-row redkern-scheduler-redis redkern-scheduler-redis-standalone"><label for="node-config-input-redisDb"><span data-i18n="config.db"></span></label><input type="number" id="node-config-input-redisDb" min="0" style="width:70px"></div>
+            <div class="form-row redkern-scheduler-redis"><label for="node-config-input-redisTls"><span data-i18n="config.tls"></span></label><input type="checkbox" id="node-config-input-redisTls" style="width:auto"></div>
+            <div class="form-row redkern-scheduler-redis"><label for="node-config-input-username"><span data-i18n="config.username"></span></label><input type="text" id="node-config-input-username"></div>
+            <div class="form-row redkern-scheduler-redis"><label for="node-config-input-password"><span data-i18n="config.password"></span></label><input type="password" id="node-config-input-password"></div>
+            <div class="form-row redkern-scheduler-redis"><label></label><button type="button" class="red-ui-button" id="redkern-scheduler-test"><span data-i18n="config.testConnection"></span></button> <span id="redkern-scheduler-test-result"></span></div>
+        </div>
+        <div id="redkern-scheduler-config-state-body" class="redkern-scheduler-config-tab" style="display:none">
+            <div class="form-row"><label for="node-config-input-stateStore"><span data-i18n="config.stateStore"></span></label>
+                <select id="node-config-input-stateStore"><option value="file" data-i18n="config.stateFile"></option><option value="context" data-i18n="config.stateContext"></option><option value="memory" data-i18n="config.stateMemory"></option></select></div>
+            <div class="form-row redkern-scheduler-state-context"><label for="node-config-input-stateContextStore"><span data-i18n="config.contextStore"></span></label><input type="text" id="node-config-input-stateContextStore" data-i18n="[placeholder]common.default"></div>
+            <div class="form-tips" data-i18n="config.stateTip"></div>
+            <div class="form-row"><span id="redkern-scheduler-state-info"></span></div>
+        </div>
+        <div id="redkern-scheduler-config-calendar-body" class="redkern-scheduler-config-tab" style="display:none">
+            <div class="form-row"><ol id="node-config-input-calendar-list"></ol></div>
+            <div class="form-row"><span id="redkern-scheduler-upcoming"></span></div>
+            <div class="form-row"><textarea id="redkern-scheduler-csv" rows="3" style="width:100%" placeholder="2026-12-25,Christmas&#10;2027-01-01..2027-01-02,New Year"></textarea><button type="button" class="red-ui-button red-ui-button-small" id="redkern-scheduler-csv-apply"><span data-i18n="config.pasteCsv"></span></button></div>
+        </div>
+        <div id="redkern-scheduler-config-windows-body" class="redkern-scheduler-config-tab" style="display:none"><div class="form-row"><ol id="node-config-input-windows-list"></ol></div></div>
+        <div id="redkern-scheduler-config-limits-body" class="redkern-scheduler-config-tab" style="display:none"><div class="form-row"><ol id="node-config-input-limits-list"></ol></div></div>
+    </div>
+</script>
+
+<script type="text/html" data-help-name="redkern-scheduler-config">
+    <p>Defaults shared by scheduler, time gate, rate limit and msg rate nodes: timezone, Redis for the cluster, state store, calendar exclusions, named windows and named limits.</p>
+    <h3>Details</h3>
+    <p>Without a config node the scheduler works locally with the timezone from <code>REDKERN_SCHEDULER_TZ</code> or the setting <code>redkernSchedulerConfigTz</code>, otherwise the server timezone.</p>
+    <p><b>Namespace</b> prefixes all Redis keys (<code>redkern:scheduler:&lt;namespace&gt;:...</code>) and is required for the cluster, because the Redis is shared by several Node-RED instances. Use <code>${REDKERN_SCHEDULER_NAMESPACE}</code>.</p>
+    <p><b>Calendar</b> exclusions are dates without time. Each schedule applies them in its own timezone. A workday is Mon-Fri minus exclusions.</p>
+    <p>Create one config node per set of defaults (other timezone, other holidays).</p>
+</script>
+
+<script type="text/javascript">
+(function () {
+    "use strict";
+    const E = window.RedkernSchedulerEditor;
+    const t = E.t;
+    const core = E.core;
+    const M = core.model;
+    const PREVIEW_DEBOUNCE_MS = 150;
+
+    function canWrite() { return !RED.user || !RED.user.hasPermission || RED.user.hasPermission("redkern.scheduler.write"); }
+
+    function validationCtx(node, configId, coordination) {
+        const s = E.editorSettings();
+        return { now: Date.now(), defaults: E.tzDefaults(configId), serverTz: s.serverTz, coordination: coordination,
+            minIntervalS: s.minIntervalS || 1, clusterMinIntervalS: s.clusterMinIntervalS || 10, calendar: E.calendarFor(configId) };
+    }
+
+    /** Recognizes simple cron expressions so "Open in builder" can show them as a preset (SCH-UI-3). */
+    function cronToBuilder(expr) {
+        const f = String(expr || "").trim().split(/\s+/);
+        if (f.length !== 5 && f.length !== 6) return null;
+        const [sec, min, hour, dom, mon, dow] = f.length === 6 ? f : ["0"].concat(f);
+        const num = /^\d+$/;
+        const list = /^\d+(,\d+)*$/;
+        const days = parseDow(dow);
+        if (!days || mon !== "*") return null;
+        let m;
+        if ((m = /^\*\/(\d+)$/.exec(sec)) && min === "*" && hour === "*" && dom === "*") return { mode: "interval", every: { value: Number(m[1]), unit: "s" }, align: true, window: days === "*" ? undefined : { days: days } };
+        if (sec === "0" && (m = /^\*\/(\d+)$/.exec(min)) && dom === "*") {
+            const spec = { mode: "interval", every: { value: Number(m[1]), unit: "m" }, align: true };
+            const h = /^(\d+)-(\d+)$/.exec(hour);
+            if (hour !== "*" && !h) return null;
+            if (h || days !== "*") {
+                spec.window = {};
+                if (h) { spec.window.from = pad(h[1]) + ":00"; spec.window.to = pad(h[2]) + ":" + pad(60 - Number(m[1])); }
+                if (days !== "*") spec.window.days = days;
+            }
+            return spec;
+        }
+        if (sec === "0" && min === "0" && (m = /^\*\/(\d+)$/.exec(hour)) && dom === "*" && days === "*") return { mode: "interval", every: { value: Number(m[1]), unit: "h" }, align: true };
+        if (num.test(sec) && list.test(min) && list.test(hour)) {
+            const times = [];
+            hour.split(",").forEach(function (h) { min.split(",").forEach(function (mm) { times.push(pad(h) + ":" + pad(mm) + (sec !== "0" ? ":" + pad(sec) : "")); }); });
+            if (dom === "*") return { mode: "daily", times: times, days: days };
+            if (days === "*" && num.test(dom)) return { mode: "monthly", day: { kind: "date", date: Number(dom) }, times: times, months: "*" };
+            if (days === "*" && dom === "L") return { mode: "monthly", day: { kind: "lastDay" }, times: times, months: "*" };
+        }
+        return null;
+    }
+    function pad(v) { return String(v).padStart(2, "0"); }
+    function parseDow(dow) {
+        if (dow === "*" || dow === "?") return "*";
+        const names = ["sun", "mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+        const out = [];
+        for (const part of dow.split(",")) {
+            const r = /^(\d)(?:-(\d))?$/.exec(part);
+            if (!r) return null;
+            const a = Number(r[1]); const b = r[2] === undefined ? a : Number(r[2]);
+            for (let i = a; i <= b; i++) if (out.indexOf(names[i]) < 0) out.push(names[i]);
+        }
+        return out.sort(function (x, y) { return E.DAYS.indexOf(x) - E.DAYS.indexOf(y); });
+    }
+    function dowField(days) {
+        if (!days || days === "*" || days.length === 7) return "*";
+        return days.map(function (d) { return ["sun", "mon", "tue", "wed", "thu", "fri", "sat"].indexOf(d); }).join(",");
+    }
+    /** Equivalent cron for the Expert mode; returns { cron, exact }. */
+    function builderToCron(spec) {
+        const s = M.normalizeSchedule(spec);
+        if (s.mode === "interval") {
+            const w = s.window || {};
+            const dow = dowField(w.days);
+            const v = s.every.value;
+            let hours = "*";
+            let exact = s.align;
+            if (w.from || w.to) { hours = Number((w.from || "00:00").slice(0, 2)) + "-" + Number((w.to || "23:59").slice(0, 2)); exact = exact && /:00$/.test(w.from || "00:00"); }
+            if (s.every.unit === "s") return { cron: "*/" + v + " * " + hours + " * * " + dow, exact: exact };
+            if (s.every.unit === "m") return { cron: "0 */" + v + " " + hours + " * * " + dow, exact: exact };
+            return { cron: "0 0 */" + v + " * * " + dow, exact: exact && hours === "*" };
+        }
+        const times = (s.times || []).map(M.parseTime).filter(Boolean);
+        const first = times[0] || { hour: 10, minute: 0, second: 0 };
+        const sameMinute = times.every(function (x) { return x.minute === first.minute && x.second === first.second; });
+        const hours = sameMinute ? times.map(function (x) { return x.hour; }).join(",") : String(first.hour);
+        const base = first.second + " " + first.minute + " " + hours;
+        if (s.mode === "daily") return { cron: base + " * * " + dowField(s.days), exact: sameMinute };
+        if (s.mode === "monthly") {
+            const months = s.months === "*" ? "*" : s.months.join(",");
+            const d = s.day;
+            if (d.kind === "date") return { cron: base + " " + d.date + " " + months + " *", exact: sameMinute };
+            if (d.kind === "lastDay") return { cron: base + " L " + months + " *", exact: sameMinute };
+            const wd = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"].indexOf(d.weekday);
+            if (d.kind === "nthWeekday") return { cron: base + " * " + months + " " + wd + "#" + d.n, exact: sameMinute };
+            if (d.kind === "lastWeekday") return { cron: base + " * " + months + " " + wd + "#L", exact: sameMinute };
+            return { cron: base + " * " + months + " 1-5", exact: false };
+        }
+        if (s.mode === "once" && s.at[0]) {
+            const f = M.parseLocalDateTime(s.at[0]);
+            if (f) return { cron: f.second + " " + f.minute + " " + f.hour + " " + f.day + " " + f.month + " *", exact: false };
+        }
+        return { cron: s.cron || "0 0 10 * * 1-5", exact: s.mode === "cron" };
+    }
+
+    /** Converts a spec to another builder mode, carrying compatible fields (SCH-UI-3). */
+    function switchMode(spec, mode) {
+        const base = { id: spec.id, name: spec.name, enabled: spec.enabled, mode: mode, tz: spec.tz };
+        if (spec.output) base.output = spec.output;
+        const times = spec.times || (spec.at && spec.at.length ? [spec.at[0].slice(11, 16)] : ["10:00"]);
+        const days = spec.days || (spec.window && spec.window.days) || ["mon", "tue", "wed", "thu", "fri"];
+        if (mode === "cron") {
+            if (spec.mode === "cron") return spec;
+            const c = builderToCron(spec);
+            if (!c.exact) RED.notify(t("scheduler.cronPartial"), { type: "warning", timeout: 4000 });
+            base.cron = c.cron;
+        } else if (mode === "interval") {
+            base.every = spec.every || { value: 15, unit: "m" }; base.align = spec.align !== false;
+            if (days !== "*" && days.length < 7) base.window = { days: days };
+        } else if (mode === "daily") {
+            base.times = times; base.days = days;
+        } else if (mode === "monthly") {
+            base.day = spec.day || { kind: "date", date: 1 }; base.times = times; base.months = spec.months || "*";
+        } else if (mode === "once") {
+            const tomorrow = new Date(Date.now() + 86400000);
+            base.at = spec.at && spec.at.length ? spec.at : [tomorrow.getFullYear() + "-" + pad(tomorrow.getMonth() + 1) + "-" + pad(tomorrow.getDate()) + "T" + (times[0] || "10:00").slice(0, 5)];
+        }
+        return M.normalizeSchedule(base);
+    }
+
+    function hasDoneNode(node) {
+        let found = false;
+        RED.nodes.eachNode(function (n) {
+            if (n.type === "redkern-scheduler-done" && (n.scheduler === node.id || (!n.scheduler && n.z === node.z))) found = true;
+        });
+        return found;
+    }
+    function doneNodes(node) {
+        const list = [];
+        RED.nodes.eachNode(function (n) { if (n.type === "redkern-scheduler-done" && (n.scheduler === node.id || (!n.scheduler && n.z === node.z))) list.push(n); });
+        return list;
+    }
+
+    /** Schedules of other scheduler nodes that start in the same minute (SCH-UI table 5.4). */
+    function crowded(node, schedules, configId) {
+        const now = Date.now();
+        const horizon = 86400000;
+        const minuteCounts = new Map();
+        function addRuns(spec, cfg, owner) {
+            try {
+                const s = M.normalizeSchedule(spec);
+                if (!s.enabled) return;
+                const tz = M.resolveTz(s.tz, E.tzDefaults(cfg)).tz;
+                const seen = new Set();
+                M.nextRuns(s, { from: now, count: 60, tz: tz, calendar: E.calendarFor(cfg), anchorMs: now, horizonMs: horizon, markExcluded: false }).forEach(function (r) {
+                    const key = Math.floor(r.at / 60000);
+                    if (seen.has(key)) return; seen.add(key);
+                    if (!minuteCounts.has(key)) minuteCounts.set(key, new Set());
+                    minuteCounts.get(key).add(owner + "/" + s.id);
+                });
+            } catch (e) { /* invalid schedules are reported elsewhere */ }
+        }
+        RED.nodes.eachNode(function (n) {
+            if (n.type !== "redkern-scheduler" || n.id === node.id) return;
+            (n.schedules || []).forEach(function (s) { addRuns(s, n.config, n.id); });
+        });
+        schedules.forEach(function (s) { addRuns(s, configId, node.id); });
+        const out = [];
+        schedules.forEach(function (s) {
+            for (const [minute, set] of minuteCounts) {
+                if (set.has(node.id + "/" + s.id) && set.size >= 6) {
+                    const tz = M.resolveTz(s.tz, E.tzDefaults(configId)).tz;
+                    out.push({ scheduleId: s.id, time: E.wall(minute * 60000, tz).time, others: set.size - 1 });
+                    break;
+                }
+            }
+        });
+        return out;
+    }
+
+    /** Quick fix "Add done node": a done node bound to this scheduler next to it (table 5.4). */
+    function addDoneNode(node) {
+        const def = RED.nodes.getType("redkern-scheduler-done");
+        const nn = { id: RED.nodes.id(), type: "redkern-scheduler-done", z: node.z || RED.workspaces.active(), x: (node.x || 100) + 240, y: (node.y || 100) + 60,
+            _def: def, inputs: def.inputs, outputs: 1, changed: true, dirty: true,
+            name: "", scheduler: node.id, runIdFrom: "redkern.scheduler.runId", outcome: "ok", outcomeProperty: "error", passOn: true };
+        RED.nodes.add(nn);
+        RED.editor.validateNode(nn);
+        RED.history.push({ t: "add", nodes: [nn.id], dirty: RED.nodes.dirty() });
+        RED.nodes.dirty(true);
+        RED.view.redraw(true);
+        RED.notify(t("scheduler.doneAdded", { name: node.name || node.id }), { type: "info", timeout: 6000 });
+        return nn;
+    }
+
+    function runAction(node, body, done) {
+        $.ajax({ url: "redkern/scheduler/action", method: "POST", contentType: "application/json", data: JSON.stringify(Object.assign({ node: node.id }, body)) })
+            .done(function (r) { done(null, r); })
+            .fail(function (x) { done((x.responseJSON && x.responseJSON.error) || x.statusText || "error", x); });
+    }
+
+    function manualRun(node, scheduleId) {
+        runAction(node, { action: "run", schedule: scheduleId || null }, function (error, r, x) {
+            if (error) {
+                const status = r && r.status;
+                RED.notify(status === 403 ? t("scheduler.forbidden") : status === 404 ? t("scheduler.notDeployed") : error, "error");
+                return;
+            }
+            const outcome = r.result && r.result.outcome;
+            RED.notify(outcome === "skipped_overlap" ? t("scheduler.skippedOverlap") : outcome === "queued" ? t("scheduler.queued") : t("scheduler.triggered") + ": " + (node.name || node.id), outcome === "fired" ? "success" : "warning");
+        });
+    }
+
+    RED.nodes.registerType("redkern-scheduler", {
+        category: E.CATEGORY,
+        color: E.COLOR,
+        paletteLabel: "schedule",
+        defaults: {
+            name: { value: "" },
+            config: { value: "", type: "redkern-scheduler-config", required: false },
+            schedules: { value: [], validate: function (v) {
+                const node = this;
+                const list = v || [];
+                const names = new Set();
+                for (const s of list) {
+                    if (names.has(s.name)) return false;
+                    names.add(s.name);
+                    try {
+                        const r = core.validate.validateSchedule(s, validationCtx(node, node.config, node.coordination));
+                        if (r.issues.some(function (i) { return i.level === "error"; })) return false;
+                    } catch (e) { return false; }
+                }
+                return true;
+            } },
+            props: { value: [{ p: "payload" }, { p: "topic", vt: "str" }] },
+            payload: { value: "" },
+            payloadType: { value: "date" },
+            topic: { value: "" },
+            outputMode: { value: "single" },
+            commandsOutput: { value: false },
+            coordination: { value: "none", validate: function (v) {
+                if (v !== "cluster") return true;
+                const cfg = E.configNode(this.config);
+                return Boolean(cfg && cfg.redisMode && cfg.redisMode !== "none");
+            } },
+            overlap: { value: { policy: "allow", scope: "schedule", maxRunS: 3600 } },
+            misfire: { value: { policy: "skip", graceS: 300 } },
+            onStart: { value: { enabled: false, delayS: 0.1 } },
+            onCoordinationError: { value: "skip" },
+            jitterS: { value: 0, validate: RED.validators.number(true) },
+            allowDynamic: { value: false },
+            maxDynamic: { value: 50 },
+            outputs: { value: 1 }
+        },
+        inputs: 1,
+        outputs: 1,
+        icon: "redkern-scheduler.svg",
+        labelStyle: function () { return "node_label_italic"; },
+        label: function () {
+            if (this.name) return this.name;
+            const list = this.schedules || [];
+            if (!list.length) return "schedule";
+            const s = M.normalizeSchedule(list[0]);
+            const tz = M.resolveTz(s.tz, E.tzDefaults(this.config)).tz;
+            return core.describe.shortLabel(s, tz) + (list.length > 1 ? " +" + (list.length - 1) : "");
+        },
+        outputLabels: function (i) {
+            const list = this.schedules || [];
+            const main = this.outputMode === "perSchedule" ? Math.max(1, list.length) : 1;
+            if (this.commandsOutput && i === main) return "commands";
+            return this.outputMode === "perSchedule" && list[i] ? list[i].name : "runs";
+        },
+        button: {
+            enabled: function () { return !this.changed && canWrite(); },
+            visible: function () { return true; },
+            onclick: function () {
+                const node = this;
+                if (node.changed) { RED.notify(t("scheduler.notDeployed"), "warning"); return; }
+                const list = (node.schedules || []).filter(function (s) { return s.enabled !== false; });
+                if (list.length <= 1) { manualRun(node, list[0] ? list[0].id : null); return; }
+                const notification = RED.notify(t("scheduler.chooseSchedule"), {
+                    modal: true, fixed: true, type: "info",
+                    buttons: list.map(function (s) { return { text: s.name, click: function () { notification.close(); manualRun(node, s.id); } }; })
+                        .concat([{ text: RED._("common.label.cancel"), click: function () { notification.close(); } }])
+                });
+            }
+        },
+        oneditprepare: function () {
+            const node = this;
+            let schedules = (node.schedules || []).map(function (s) { return M.normalizeSchedule(JSON.parse(JSON.stringify(s))); });
+            const onStart = node.onStart || { enabled: false, delayS: 0.1 };
+            node._redkernState = { schedules: schedules, runtime: null };
+
+            const tabs = RED.tabs.create({ id: "redkern-scheduler-tabs", onchange: function (tab) { $(".redkern-scheduler-tab").hide(); $("#" + tab.id + "-body").show(); } });
+            [["general", t("common.general")], ["output", t("common.output")], ["reliability", t("common.reliability")], ["advanced", t("common.advanced")]].forEach(function (x) { tabs.addTab({ id: "redkern-scheduler-tab-" + x[0], label: x[1] }); });
+            tabs.activateTab("redkern-scheduler-tab-general");
+
+            // Runtime state for paused days in the mini calendar; best effort.
+            $.getJSON("redkern/scheduler/schedules").done(function (snap) {
+                const n = (snap.nodes || []).find(function (x) { return x.id === node.id; });
+                if (n) { node._redkernState.runtime = n; list.editableList("items").each(function () { $(this).data("refresh") && $(this).data("refresh")(); }); }
+            });
+
+            const nodeIssues = $("#redkern-scheduler-node-issues");
+            const refreshNodeIssues = RED.utils ? debounce(function () {
+                const ctx = { hasDoneNode: hasDoneNode(node), overlapPolicy: $("#node-input-overlap-policy").val(), crowded: crowded(node, currentSchedules(), $("#node-input-config").val()) };
+                E.renderIssues(nodeIssues, core.validate.validateNode(currentSchedules(), ctx), function (fix, issue) {
+                    if (fix.action === "addDoneNode") addDoneNode(node);
+                    if (fix.action === "timeline") RED.sidebar.show("redkern-scheduler");
+                    if (fix.patch && fix.patch.name) list.editableList("items").each(function () {
+                        const s = $(this).data("spec");
+                        if (s && issue.schedule === s.id) { s.name = fix.patch.name; $(this).data("refresh")(); refreshNodeIssues(); }
+                    });
+                });
+            }, 300) : function () {};
+
+            function currentSchedules() {
+                return list.editableList("items").toArray().map(function (row) { return $(row).data("spec"); }).filter(Boolean);
+            }
+
+            const list = $("#node-input-schedules-list").css("min-height", "200px").editableList({
+                addButton: t("scheduler.addSchedule"),
+                addItem: function (row, index, data) {
+                    const spec = data && data.mode ? M.normalizeSchedule(data) : M.normalizeSchedule({ id: M.makeId(), name: uniqueName("schedule"), mode: "daily", times: ["10:00"], days: ["mon", "tue", "wed", "thu", "fri"] });
+                    if (!M.ID_RE.test(spec.id)) spec.id = M.makeId();
+                    if (!spec.name) spec.name = uniqueName("schedule");
+                    row.data("spec", spec);
+                    renderRow(row, spec, Boolean(data && data._expand));
+                    refreshNodeIssues();
+                },
+                removeItem: function () { refreshNodeIssues(); },
+                sortable: true, removable: true, height: 420
+            });
+            function uniqueName(base) {
+                const names = new Set(list && list.editableList ? currentSchedules().map(function (s) { return s.name; }) : []);
+                let i = 1; while (names.has(base + "-" + i)) i++;
+                return base + "-" + i;
+            }
+            schedules.forEach(function (s) { list.editableList("addItem", s); });
+
+            // Templates (SCH-UI-7).
+            const tmplMenu = $("#redkern-scheduler-templates");
+            core.templates.TEMPLATES.forEach(function (tpl) {
+                $('<option>').val(tpl.key).text(tpl.label).appendTo(tmplMenu);
+            });
+            tmplMenu.on("change", function () {
+                const key = tmplMenu.val();
+                if (!key) return;
+                const tz = M.resolveTz("", E.tzDefaults($("#node-input-config").val())).tz;
+                const today = E.wall(Date.now(), tz).parts;
+                const spec = core.templates.instantiate(key, { makeId: M.makeId, today: today });
+                const names = new Set(currentSchedules().map(function (s) { return s.name; }));
+                if (names.has(spec.name)) { let i = 2; while (names.has(spec.name + "-" + i)) i++; spec.name = spec.name + "-" + i; }
+                spec._expand = true;
+                list.editableList("addItem", spec);
+                tmplMenu.val("");
+            });
+
+            function renderRow(row, spec, expanded) {
+                row.empty();
+                const head = $('<div class="redkern-scheduler-head" tabindex="0" role="button"></div>').appendTo(row);
+                const chevron = $('<i class="fa fa-caret-right"></i>').appendTo(head);
+                const enabled = $('<input type="checkbox" style="width:auto;margin:0">').attr("title", t("scheduler.enabled")).prop("checked", spec.enabled).appendTo(head);
+                const nameEl = $("<b></b>").appendTo(head);
+                const modeEl = $('<span class="redkern-scheduler-badge pink"></span>').appendTo(head);
+                const descEl = $('<span class="redkern-scheduler-desc"></span>').appendTo(head);
+                const tzEl = $('<span class="redkern-scheduler-badge"></span>').appendTo(head);
+                const nextEl = $('<span class="redkern-scheduler-badge"></span>').appendTo(head);
+                const flag = $('<i class="fa"></i>').appendTo(head);
+                const body = $('<div class="redkern-scheduler-card"></div>').appendTo(row).toggle(Boolean(expanded));
+                chevron.toggleClass("fa-caret-down", Boolean(expanded)).toggleClass("fa-caret-right", !expanded);
+                enabled.on("click", function (e) { e.stopPropagation(); spec.enabled = enabled.prop("checked"); refresh(); });
+                head.on("click keydown", function (e) {
+                    if (e.type === "keydown" && e.key !== "Enter") return;
+                    if ($(e.target).is("input")) return;
+                    body.toggle(); chevron.toggleClass("fa-caret-down fa-caret-right");
+                    if (body.is(":visible") && !body.children().length) buildBody();
+                });
+
+                let issuesEl, previewEl, modeFields;
+                let timer;
+                function buildBody() {
+                    body.empty();
+                    const r1 = $('<div class="redkern-scheduler-row"></div>').appendTo(body);
+                    $("<label></label>").text(t("common.name")).appendTo(r1);
+                    $('<input type="text" maxlength="60">').val(spec.name).appendTo(r1).on("change input", function () { spec.name = $(this).val(); refresh(); refreshNodeIssues(); });
+                    const r2 = $('<div class="redkern-scheduler-row"></div>').appendTo(body);
+                    $("<label></label>").text(t("scheduler.mode")).appendTo(r2);
+                    E.segmented(r2, ["interval", "daily", "monthly", "once", "cron"].map(function (m) { return { value: m, label: t("scheduler.modes." + m) }; }), spec.mode, function (m) {
+                        const next = switchMode(spec, m);
+                        Object.keys(spec).forEach(function (k) { delete spec[k]; });
+                        Object.assign(spec, next);
+                        drawMode(); refresh();
+                    });
+                    modeFields = $("<div></div>").appendTo(body);
+                    const r3 = $('<div class="redkern-scheduler-row"></div>').appendTo(body);
+                    $("<label></label>").html('<i class="fa fa-globe"></i> ' + E.esc(t("common.timezone"))).appendTo(r3);
+                    const d = E.tzDefaults($("#node-input-config").val());
+                    const def = d.config ? d.config + ", " + t("scheduler.fromConfig") : d.settings ? d.settings + ", " + t("scheduler.fromSettings") : "process, " + t("scheduler.fromProcess");
+                    E.tzField(r3, spec.tz, def, function (v) { spec.tz = v; refresh(); });
+                    const r4 = $('<div class="redkern-scheduler-row"></div>').appendTo(body);
+                    const custom = $('<input type="checkbox" style="width:auto;margin:0">').prop("checked", Boolean(spec.output)).appendTo(r4);
+                    $("<span></span>").text(t("scheduler.customOutput")).appendTo(r4);
+                    const outBox = $('<div class="redkern-scheduler-row"></div>').appendTo(body).toggle(Boolean(spec.output));
+                    $("<label>payload</label>").appendTo(outBox);
+                    const payloadInput = $('<input type="text" style="width:200px">').appendTo(outBox);
+                    $("<label style='width:auto'>topic</label>").appendTo(outBox);
+                    const topicInput = $('<input type="text" style="width:120px">').appendTo(outBox);
+                    payloadInput.typedInput({ default: "str", types: ["str", "num", "bool", "json", "date", "env", "flow", "global"] });
+                    if (spec.output) { payloadInput.typedInput("type", spec.output.payloadType || "str"); payloadInput.typedInput("value", spec.output.payload === undefined ? "" : spec.output.payload); topicInput.val(spec.output.topic || ""); }
+                    function syncOutput() {
+                        if (!custom.prop("checked")) { delete spec.output; outBox.hide(); return; }
+                        outBox.show();
+                        spec.output = { payload: payloadInput.typedInput("value"), payloadType: payloadInput.typedInput("type"), topic: topicInput.val() };
+                    }
+                    custom.on("change", syncOutput); payloadInput.on("change", syncOutput); topicInput.on("change", syncOutput);
+                    issuesEl = $("<div></div>").appendTo(body);
+                    previewEl = $('<div class="redkern-scheduler-preview"></div>').appendTo(body);
+                    drawMode();
+                    refresh();
+                }
+
+                function drawMode() {
+                    modeFields.empty();
+                    const row = function (label) { const r = $('<div class="redkern-scheduler-row"></div>').appendTo(modeFields); $("<label></label>").text(label).appendTo(r); return r; };
+                    if (spec.mode === "interval") {
+                        const r = row(t("scheduler.every"));
+                        E.stepper(r, spec.every.value, 1, spec.align ? (spec.every.unit === "h" ? 23 : 59) : 86400, function (v) { spec.every.value = v; refresh(); });
+                        E.segmented(r, [{ value: "s", label: t("units.sec") }, { value: "m", label: t("units.min") }, { value: "h", label: t("units.hour") }], spec.every.unit, function (u) { spec.every.unit = u; refresh(); });
+                        const a = row("");
+                        $('<input type="checkbox" style="width:auto;margin:0">').prop("checked", spec.align).appendTo(a).on("change", function () { spec.align = $(this).prop("checked"); refresh(); });
+                        $("<span></span>").text(t("scheduler.alignToClock")).appendTo(a);
+                        const w = spec.window || {};
+                        const r2 = row(t("scheduler.activeWindow"));
+                        const sync = function () { const win = {}; if (fromI.val()) win.from = fromI.val(); if (toI.val()) win.to = toI.val(); if (spec.window && spec.window.days && spec.window.days !== "*") win.days = spec.window.days; spec.window = Object.keys(win).length ? win : undefined; if (!spec.window) delete spec.window; refresh(); };
+                        const fromI = E.timeInput(r2, w.from, sync);
+                        $("<span>-</span>").appendTo(r2);
+                        const toI = E.timeInput(r2, w.to, sync);
+                        const r3 = row(t("scheduler.days"));
+                        E.dayChips(r3, w.days || "*", function (days) { spec.window = Object.assign({}, spec.window || {}); if (days === "*") delete spec.window.days; else spec.window.days = days; if (!Object.keys(spec.window).length) delete spec.window; refresh(); });
+                    } else if (spec.mode === "daily") {
+                        E.timeChips(row(t("scheduler.times")), spec.times, function (v) { spec.times = v; refresh(); });
+                        E.dayChips(row(t("scheduler.days")), spec.days, function (v) { spec.days = v; refresh(); });
+                        $('<div class="redkern-scheduler-hint"></div>').text(E.configNode($("#node-input-config").val()) ? "" : t("scheduler.workdayHint")).appendTo(modeFields);
+                    } else if (spec.mode === "monthly") {
+                        const r = row(t("scheduler.day"));
+                        const kind = $("<select></select>").appendTo(r);
+                        ["date", "lastDay", "nthWeekday", "lastWeekday", "firstWorkday", "lastWorkday"].forEach(function (k) { $("<option>").val(k).text(t("scheduler.dayKinds." + k)).appendTo(kind); });
+                        kind.val(spec.day.kind);
+                        const extra = $("<span></span>").appendTo(r);
+                        function drawDay() {
+                            extra.empty();
+                            if (spec.day.kind === "date") E.stepper(extra, spec.day.date || 1, 1, 31, function (v) { spec.day.date = v; refresh(); }, "60px");
+                            if (spec.day.kind === "nthWeekday") {
+                                const n = $("<select></select>").appendTo(extra);
+                                [1, 2, 3, 4, 5].forEach(function (i) { $("<option>").val(i).text(t("scheduler.ordinal." + i)).appendTo(n); });
+                                n.val(spec.day.n || 1).on("change", function () { spec.day.n = Number(n.val()); refresh(); });
+                            }
+                            if (spec.day.kind === "nthWeekday" || spec.day.kind === "lastWeekday") {
+                                const wd = $("<select></select>").appendTo(extra);
+                                E.DAYS.forEach(function (d) { $("<option>").val(d).text(E.DAY_LABEL[d]).appendTo(wd); });
+                                wd.val(spec.day.weekday || "mon").on("change", function () { spec.day.weekday = wd.val(); refresh(); });
+                            }
+                        }
+                        kind.on("change", function () {
+                            const k = kind.val();
+                            spec.day = k === "date" ? { kind: k, date: 1 } : k === "nthWeekday" ? { kind: k, n: 1, weekday: "mon" } : k === "lastWeekday" ? { kind: k, weekday: "fri" } : { kind: k };
+                            drawDay(); refresh();
+                        });
+                        drawDay();
+                        E.timeChips(row(t("scheduler.times")), spec.times, function (v) { spec.times = v; refresh(); });
+                        const rm = row(t("scheduler.months"));
+                        const months = spec.months === "*" ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : spec.months.slice();
+                        E.MONTHS.forEach(function (label, i) {
+                            const chip = $('<span class="redkern-scheduler-chip" tabindex="0" role="checkbox"></span>').text(label).toggleClass("on", months.indexOf(i + 1) >= 0).appendTo(rm);
+                            chip.on("click keydown", function (e) {
+                                if (e.type === "keydown" && e.key !== " " && e.key !== "Enter") return;
+                                e.preventDefault();
+                                const at = months.indexOf(i + 1);
+                                if (at >= 0) { if (months.length > 1) months.splice(at, 1); } else months.push(i + 1);
+                                months.sort(function (a, b) { return a - b; });
+                                chip.toggleClass("on", months.indexOf(i + 1) >= 0);
+                                spec.months = months.length === 12 ? "*" : months.slice(); refresh();
+                            });
+                        });
+                    } else if (spec.mode === "once") {
+                        const r = row(t("scheduler.dates"));
+                        const wrap = $("<span></span>").appendTo(r);
+                        function drawDates() {
+                            wrap.empty();
+                            spec.at.forEach(function (a, i) {
+                                const input = $('<input type="datetime-local" step="60">').val(a).appendTo(wrap).on("change", function () { spec.at[i] = input.val().slice(0, 16); refresh(); });
+                                if (spec.at.length > 1) $('<button type="button" class="red-ui-button red-ui-button-small"><i class="fa fa-times"></i></button>').appendTo(wrap).on("click", function (e) { e.preventDefault(); spec.at.splice(i, 1); drawDates(); refresh(); });
+                            });
+                            $('<button type="button" class="red-ui-button red-ui-button-small"><i class="fa fa-plus"></i></button>').appendTo(wrap).on("click", function (e) { e.preventDefault(); spec.at.push(spec.at[spec.at.length - 1] || ""); drawDates(); refresh(); });
+                        }
+                        drawDates();
+                    } else {
+                        const r = row(t("scheduler.cron"));
+                        const input = $('<input type="text" style="width:260px;font-family:monospace">').val(spec.cron).appendTo(r);
+                        const back = $('<button type="button" class="red-ui-button red-ui-button-small"></button>').text(t("scheduler.openInBuilder")).appendTo(r);
+                        const hint = $('<div class="redkern-scheduler-hint"></div>').appendTo(modeFields);
+                        function fieldHint() {
+                            const fields = (input.val() || "").trim().split(/\s+/);
+                            const names = fields.length === 6 ? ["second", "minute", "hour", "day of month", "month", "day of week"] : ["minute", "hour", "day of month", "month", "day of week"];
+                            const pos = (input.val() || "").slice(0, input[0].selectionStart || 0).trim().split(/\s+/).length - 1;
+                            hint.text(t("scheduler.cronHint", { field: t("scheduler.cronFields." + (names[Math.min(pos, names.length - 1)] || "minute").replace(/ /g, "")) }));
+                        }
+                        function backState() {
+                            const b = cronToBuilder(input.val());
+                            back.prop("disabled", !b).attr("title", b ? "" : t("scheduler.openInBuilderDisabled"));
+                        }
+                        input.on("input keyup click", function () { spec.cron = input.val().trim().replace(/\s+/g, " "); fieldHint(); backState(); refresh(); });
+                        back.on("click", function (e) {
+                            e.preventDefault();
+                            const b = cronToBuilder(input.val());
+                            if (!b) return;
+                            const next = M.normalizeSchedule(Object.assign({ id: spec.id, name: spec.name, enabled: spec.enabled, tz: spec.tz }, b));
+                            Object.keys(spec).forEach(function (k) { delete spec[k]; });
+                            Object.assign(spec, next);
+                            buildBody();
+                        });
+                        fieldHint(); backState();
+                    }
+                }
+
+                function refresh() {
+                    clearTimeout(timer);
+                    timer = setTimeout(update, PREVIEW_DEBOUNCE_MS);
+                }
+
+                function update() {
+                    const configId = $("#node-input-config").val();
+                    const coordination = $("input[name='redkern-scheduler-coordination']:checked").val() || node.coordination;
+                    let result;
+                    try { result = core.validate.validateSchedule(spec, validationCtx(node, configId, coordination)); } catch (e) { result = { spec: spec, issues: [{ level: "error", code: "SCH_E_INTERNAL", message: e.message }], tz: { tz: "process" } }; }
+                    const errors = result.issues.filter(function (i) { return i.level === "error"; });
+                    const tz = result.tz.tz;
+                    nameEl.text(spec.name);
+                    modeEl.text(t("scheduler.modes." + spec.mode));
+                    const desc = core.describe.describe(M.normalizeSchedule(spec));
+                    descEl.text(desc);
+                    tzEl.text(tz === "process" ? t("scheduler.serverTz") : tz);
+                    flag.attr("class", "fa").addClass(errors.length ? "fa-times-circle" : result.issues.some(function (i) { return i.level === "warning"; }) ? "fa-exclamation-triangle" : "");
+                    let runs = [];
+                    if (!errors.length && spec.enabled) {
+                        runs = M.nextRuns(M.normalizeSchedule(spec), { from: Date.now(), count: 10, tz: tz, calendar: E.calendarFor(configId), anchorMs: Date.now() });
+                    }
+                    const first = runs.find(function (r) { return !r.excluded; });
+                    nextEl.text(first ? t("scheduler.nextBadge", { time: E.wall(first.at, tz).time.slice(0, 5), rel: E.relative(first.at) }) : spec.enabled ? "-" : t("scheduler.disabled"));
+                    if (!issuesEl) return;
+                    E.renderIssues(issuesEl, result.issues, function (fix) {
+                        if (fix.action === "split" && fix.specs) {
+                            spec.cron = fix.specs[0].cron;
+                            list.editableList("addItem", Object.assign({}, spec, { id: M.makeId(), name: uniqueName(spec.name), cron: fix.specs[1].cron, _expand: true }));
+                            buildBody(); return;
+                        }
+                        if (fix.patch) { Object.assign(spec, JSON.parse(JSON.stringify(fix.patch))); buildBody(); }
+                    });
+                    drawPreview(previewEl, spec, tz, runs, configId);
+                }
+
+                function drawPreview(el, s, tz, runs, configId) {
+                    el.empty();
+                    if (!runs.length && !s.enabled) return;
+                    const normalized = M.normalizeSchedule(s);
+                    $("<div></div>").html("<b>" + E.esc(core.describe.describe(normalized)) + "</b>").appendTo(el);
+                    $('<div></div>').append($('<span class="redkern-scheduler-badge pink"></span>').text((tz === "process" ? E.editorSettings().serverTz || t("scheduler.serverTz") : tz) + " · " + t("ui.nowAt", { time: E.wall(Date.now(), tz).time.slice(0, 5) }))).appendTo(el);
+                    const browser = E.browserTz();
+                    const showBrowser = tz !== "process" && browser !== tz && core.tz.deprecatedReplacement(browser) !== tz;
+                    const table = $('<table class="redkern-scheduler-runs"></table>').appendTo(el);
+                    if (showBrowser) $("<tr></tr>").append($("<td colspan=3></td>").text(t("scheduler.nextRuns"))).append($("<td></td>").text(t("scheduler.browserTime") + " (" + browser + ")")).appendTo(table);
+                    runs.forEach(function (r) {
+                        const w = E.wall(r.at, tz);
+                        const tr = $("<tr></tr>").toggleClass("excluded", r.excluded).appendTo(table);
+                        $("<td></td>").text(w.date + " " + E.DAY_LABEL[w.weekday]).appendTo(tr);
+                        $("<td></td>").text(w.time).appendTo(tr);
+                        $("<td></td>").text(r.excluded ? t("scheduler.excluded") : E.relative(r.at)).appendTo(tr);
+                        if (showBrowser) { const b = E.wall(r.at, browser); $("<td></td>").text(b.date.slice(5) + " " + b.time).appendTo(tr); }
+                    });
+                    // Mini calendar: 6 weeks (SCH-UI-9).
+                    const cal = $('<div class="redkern-scheduler-cal"></div>').appendTo(el);
+                    E.DAYS.forEach(function (d) { $('<div class="head"></div>').text(E.DAY_LABEL[d]).appendTo(cal); });
+                    const counts = {};
+                    const calendar = E.calendarFor(configId);
+                    M.nextRuns(normalized, { from: Date.now(), count: 3000, tz: tz, calendar: calendar, anchorMs: Date.now(), horizonMs: 42 * 86400000 }).forEach(function (r) {
+                        const k = E.wall(r.at, tz).date; counts[k] = (counts[k] || 0) + 1;
+                    });
+                    const today = E.wall(Date.now(), tz).parts;
+                    const start = new Date(Date.UTC(today.year, today.month - 1, today.day));
+                    start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
+                    const rt = node._redkernState.runtime ? (node._redkernState.runtime.schedules || []).find(function (x) { return x.id === s.id; }) : null;
+                    const pausedUntil = rt && rt.paused ? (rt.pausedUntil || Infinity) : null;
+                    for (let i = 0; i < 42; i++) {
+                        const d = new Date(start.getTime() + i * 86400000);
+                        const key = d.toISOString().slice(0, 10);
+                        const cell = $("<div></div>").text(d.getUTCDate() + (counts[key] ? " ·" + counts[key] : "")).appendTo(cal);
+                        cell.toggleClass("has", Boolean(counts[key])).toggleClass("excluded", Boolean(calendar.match(key)));
+                        if (pausedUntil && d.getTime() <= pausedUntil) cell.addClass("paused").attr("title", t("scheduler.pausedDay"));
+                    }
+                    const dens = core.validate.density(normalized, { from: Date.now(), tz: tz, calendar: calendar, anchorMs: Date.now() });
+                    $('<div class="redkern-scheduler-hint" style="margin-left:0"></div>').text(dens.once ? t("scheduler.runsLeft", { count: dens.left }) : dens.capped ? t("scheduler.densityCapped", { perDay: dens.perDay }) : t("scheduler.density", { perDay: dens.perDay, perHour: dens.maxPerHour })).appendTo(el);
+                }
+
+                row.data("refresh", function () { if (body.is(":visible")) buildBody(); else update(); });
+                if (expanded) buildBody(); else update();
+            }
+
+            $("#node-input-config").on("change", function () { list.editableList("items").each(function () { $(this).data("refresh")(); }); refreshNodeIssues(); });
+
+            // Output tab: the same property editor and format as core inject (SCH-UI-14).
+            const props = $("#node-input-props-list").css("min-height", "120px").editableList({
+                addItem: function (row, i, prop) {
+                    const r = $('<div class="redkern-scheduler-row"></div>').appendTo(row);
+                    $("<span>msg.</span>").appendTo(r);
+                    const name = $('<input type="text" class="node-input-prop-name" style="width:120px">').val(prop.p || "").appendTo(r);
+                    $("<span>=</span>").appendTo(r);
+                    const value = $('<input type="text" class="node-input-prop-value" style="width:220px">').appendTo(r);
+                    value.typedInput({ default: "str", types: ["str", "num", "bool", "json", "date", "env", "flow", "global", "bin"] });
+                    if (prop.p === "payload" && prop.v === undefined) { value.typedInput("type", node.payloadType || "date"); value.typedInput("value", node.payload || ""); }
+                    else if (prop.p === "topic" && prop.v === undefined) { value.typedInput("type", "str"); value.typedInput("value", node.topic || ""); value.attr("placeholder", t("scheduler.topicPlaceholder")); }
+                    else { value.typedInput("type", prop.vt || "str"); value.typedInput("value", prop.v === undefined ? "" : prop.v); }
+                },
+                removable: true, sortable: true, height: 200
+            });
+            (node.props || [{ p: "payload" }, { p: "topic", vt: "str" }]).forEach(function (p) { props.editableList("addItem", p); });
+
+            // Reliability tab.
+            const overlap = node.overlap || {};
+            $("#node-input-overlap-policy").val(overlap.policy || "allow").on("change", function () { $(".redkern-scheduler-overlap").toggle($(this).val() !== "allow"); refreshNodeIssues(); }).trigger("change");
+            $("#node-input-overlap-scope").val(overlap.scope || "schedule");
+            $("#node-input-overlap-maxRunS").val(overlap.maxRunS || E.editorSettings().defaultMaxRunS || 3600);
+            const misfire = node.misfire || {};
+            $("#node-input-misfire-policy").val(misfire.policy || "skip");
+            $("#node-input-misfire-graceMin").val(Math.round((misfire.graceS === undefined ? 300 : misfire.graceS) / 60));
+            $("#node-input-onStart-enabled").prop("checked", Boolean(onStart.enabled));
+            $("#node-input-onStart-delayS").val(onStart.delayS === undefined ? 0.1 : onStart.delayS);
+            $("input[name='redkern-scheduler-coordination'][value='" + (node.coordination || "none") + "']").prop("checked", true);
+            function coordinationState() {
+                const cfg = E.configNode($("#node-input-config").val());
+                const hasCluster = Boolean(cfg && cfg.redisMode && cfg.redisMode !== "none");
+                $("#redkern-scheduler-coordination-cluster").prop("disabled", !hasCluster);
+                $("#redkern-scheduler-cluster-hint").text(hasCluster ? "" : t("scheduler.clusterNeedsRedis"));
+                $(".redkern-scheduler-cluster-only").toggle($("input[name='redkern-scheduler-coordination']:checked").val() === "cluster");
+            }
+            $("input[name='redkern-scheduler-coordination']").on("change", function () { coordinationState(); list.editableList("items").each(function () { $(this).data("refresh")(); }); });
+            $("#node-input-config").on("change", coordinationState);
+            coordinationState();
+            $("#redkern-scheduler-show-done").on("click", function (e) {
+                e.preventDefault();
+                const nodes = doneNodes(node);
+                if (!nodes.length) { RED.notify(t("scheduler.noDoneNode"), "warning"); return; }
+                RED.view.select({ nodes: nodes });
+                RED.notify(t("scheduler.doneSelected", { count: nodes.length }), "info");
+            });
+            refreshNodeIssues();
+        },
+        oneditsave: function () {
+            const node = this;
+            const list = $("#node-input-schedules-list");
+            node.schedules = list.editableList("items").toArray().map(function (row) {
+                const s = M.normalizeSchedule($(row).data("spec"));
+                return s;
+            });
+            const props = [];
+            $("#node-input-props-list").editableList("items").each(function () {
+                const p = $(this).find(".node-input-prop-name").val().trim();
+                const v = $(this).find(".node-input-prop-value");
+                if (!p) return;
+                if (p === "payload") { node.payload = v.typedInput("value"); node.payloadType = v.typedInput("type"); props.push({ p: "payload" }); return; }
+                if (p === "topic" && v.typedInput("type") === "str") { node.topic = v.typedInput("value"); props.push({ p: "topic", vt: "str" }); return; }
+                props.push({ p: p, v: v.typedInput("value"), vt: v.typedInput("type") });
+            });
+            node.props = props;
+            node.coordination = $("input[name='redkern-scheduler-coordination']:checked").val() || "none";
+            node.overlap = { policy: $("#node-input-overlap-policy").val(), scope: $("#node-input-overlap-scope").val(), maxRunS: Math.max(1, Number($("#node-input-overlap-maxRunS").val()) || 3600) };
+            node.misfire = { policy: $("#node-input-misfire-policy").val(), graceS: Math.max(0, Number($("#node-input-misfire-graceMin").val()) || 0) * 60 };
+            node.onStart = { enabled: $("#node-input-onStart-enabled").prop("checked"), delayS: Math.max(0, Number($("#node-input-onStart-delayS").val()) || 0) };
+            const main = $("#node-input-outputMode").val() === "perSchedule" ? Math.max(1, node.schedules.length) : 1;
+            node.outputs = main + ($("#node-input-commandsOutput").prop("checked") ? 1 : 0);
+        },
+        oneditresize: function (size) {
+            const rows = $("#dialog-form>div:not(.redkern-scheduler-tabbody)");
+            let height = size.height;
+            rows.each(function () { height -= $(this).outerHeight(true); });
+            $("#node-input-schedules-list").editableList("height", Math.max(240, height - 120));
+        }
+    });
+
+    function debounce(fn, ms) { let tm; return function () { clearTimeout(tm); tm = setTimeout(fn, ms); }; }
+})();
+</script>
+
+<script type="text/html" data-template-name="redkern-scheduler">
+    <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> <span data-i18n="common.name"></span></label><input type="text" id="node-input-name"></div>
+    <div class="form-row"><label for="node-input-config"><i class="fa fa-cog"></i> <span data-i18n="common.config"></span></label><input type="text" id="node-input-config"></div>
+    <div class="form-row"><ul id="redkern-scheduler-tabs"></ul></div>
+    <div class="redkern-scheduler-tabbody">
+        <div id="redkern-scheduler-tab-general-body" class="redkern-scheduler-tab">
+            <div class="form-row redkern-scheduler-row"><label><i class="fa fa-calendar"></i> <span data-i18n="scheduler.schedules"></span></label>
+                <select id="redkern-scheduler-templates" style="width:auto"><option value="" data-i18n="scheduler.templates"></option></select></div>
+            <div class="form-row node-input-schedules-container-row"><ol id="node-input-schedules-list"></ol></div>
+            <div id="redkern-scheduler-node-issues"></div>
+        </div>
+        <div id="redkern-scheduler-tab-output-body" class="redkern-scheduler-tab" style="display:none">
+            <div class="form-row"><label><span data-i18n="scheduler.props"></span></label></div>
+            <div class="form-row"><ol id="node-input-props-list"></ol></div>
+            <div class="form-row"><label for="node-input-outputMode"><span data-i18n="scheduler.outputMode"></span></label>
+                <select id="node-input-outputMode"><option value="single" data-i18n="scheduler.singleOutput"></option><option value="perSchedule" data-i18n="scheduler.perSchedule"></option></select></div>
+            <div class="form-row"><label></label><input type="checkbox" id="node-input-commandsOutput" style="width:auto"> <span data-i18n="scheduler.commandsOutput"></span></div>
+        </div>
+        <div id="redkern-scheduler-tab-reliability-body" class="redkern-scheduler-tab" style="display:none">
+            <div class="form-row"><label><span data-i18n="scheduler.coordination"></span></label></div>
+            <div class="form-row"><label></label><input type="radio" name="redkern-scheduler-coordination" value="none" style="width:auto"> <b data-i18n="scheduler.coordinationNone"></b></div>
+            <div class="redkern-scheduler-hint" data-i18n="scheduler.coordinationNoneHint"></div>
+            <div class="form-row"><label></label><input type="radio" name="redkern-scheduler-coordination" value="cluster" id="redkern-scheduler-coordination-cluster" style="width:auto"> <b data-i18n="scheduler.coordinationCluster"></b></div>
+            <div class="redkern-scheduler-hint"><span data-i18n="scheduler.coordinationClusterHint"></span> <span id="redkern-scheduler-cluster-hint"></span></div>
+            <div class="form-row redkern-scheduler-cluster-only"><label for="node-input-onCoordinationError"><span data-i18n="scheduler.redisDown"></span></label>
+                <select id="node-input-onCoordinationError"><option value="skip" data-i18n="scheduler.redisDownSkip"></option><option value="fire-local" data-i18n="scheduler.redisDownLocal"></option></select></div>
+            <hr>
+            <div class="form-row"><label for="node-input-overlap-policy"><span data-i18n="scheduler.overlap"></span></label>
+                <select id="node-input-overlap-policy"><option value="allow" data-i18n="scheduler.overlapAllow"></option><option value="skip" data-i18n="scheduler.overlapSkip"></option><option value="queue" data-i18n="scheduler.overlapQueue"></option></select></div>
+            <div class="form-row redkern-scheduler-overlap"><label for="node-input-overlap-maxRunS"><span data-i18n="scheduler.maxRunTime"></span></label><input type="number" id="node-input-overlap-maxRunS" min="1" style="width:90px"> <span data-i18n="units.s"></span></div>
+            <div class="form-row redkern-scheduler-overlap"><label for="node-input-overlap-scope"><span data-i18n="scheduler.scope"></span></label>
+                <select id="node-input-overlap-scope"><option value="schedule" data-i18n="scheduler.scopeSchedule"></option><option value="node" data-i18n="scheduler.scopeNode"></option></select></div>
+            <div class="redkern-scheduler-hint redkern-scheduler-overlap"><span data-i18n="scheduler.overlapFlow"></span> <button type="button" class="red-ui-button red-ui-button-small" id="redkern-scheduler-show-done"><span data-i18n="scheduler.showDone"></span></button></div>
+            <hr>
+            <div class="form-row"><label for="node-input-misfire-policy"><span data-i18n="scheduler.missed"></span></label>
+                <select id="node-input-misfire-policy" style="width:auto"><option value="skip" data-i18n="scheduler.missedSkip"></option><option value="catchup-once" data-i18n="scheduler.missedCatchup"></option></select>
+                <input type="number" id="node-input-misfire-graceMin" min="0" style="width:70px"> <span data-i18n="units.min"></span></div>
+            <div class="form-row"><label></label><input type="checkbox" id="node-input-onStart-enabled" style="width:auto"> <span data-i18n="scheduler.runOnStart"></span> <input type="number" id="node-input-onStart-delayS" min="0" step="0.1" style="width:70px"> <span data-i18n="units.s"></span></div>
+            <div class="form-row"><label for="node-input-jitterS"><span data-i18n="scheduler.jitter"></span></label><input type="number" id="node-input-jitterS" min="0" max="300" style="width:70px"> <span data-i18n="units.s"></span></div>
+        </div>
+        <div id="redkern-scheduler-tab-advanced-body" class="redkern-scheduler-tab" style="display:none">
+            <div class="form-row"><label></label><input type="checkbox" id="node-input-allowDynamic" style="width:auto"> <span data-i18n="scheduler.allowDynamic"></span></div>
+            <div class="form-row"><label for="node-input-maxDynamic"><span data-i18n="scheduler.maxDynamic"></span></label><input type="number" id="node-input-maxDynamic" min="0" style="width:80px"></div>
+        </div>
+    </div>
+</script>
+
+<script type="text/html" data-help-name="redkern-scheduler">
+    <p>Sends a message at the times of one or more schedules. Each schedule has its own timezone. The dialog always shows a description, the timezone and the next 10 runs.</p>
+    <h3>Inputs</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd>A command: <code>{"command":"trigger","schedule":"morning"}</code>. Commands: <code>trigger</code>, <code>pause</code> (<code>schedule</code> or <code>*</code>, <code>until</code> local date-time or <code>forS</code>), <code>resume</code>, <code>release</code>, <code>status</code>, <code>describe</code> (<code>spec</code>), and with <i>Allow dynamic schedules</i> <code>add</code> (<code>spec</code>) and <code>remove</code>. <code>add</code> and <code>remove</code> require <code>meta: { actor, source }</code>.</dd>
+    </dl>
+    <h3>Outputs</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">any</span></dt><dd>As configured on the Output tab; the default <i>timestamp</i> is the planned run time in ms.</dd>
+        <dt>topic <span class="property-type">string</span></dt><dd>The schedule name unless set.</dd>
+        <dt>redkern.scheduler <span class="property-type">object</span></dt>
+        <dd><code>node, nodeId, schedule {id, name, mode, description, dynamic}, scheduledFor, scheduledForMs, firedAt, lagMs, tz, trigger, runId, pod, coordination, overlap, nextAt</code>. <code>trigger</code> is <code>schedule</code>, <code>manual</code>, <code>catchup</code>, <code>command</code>, <code>start</code> or <code>queued</code>.</dd>
+    </dl>
+    <p>Command responses: <code>topic</code> is the command, <code>payload</code> is <code>{ ok, code?, message?, result? }</code>. They go to the separate output when it is enabled, otherwise to the first output. A failed command also raises an error for the Catch node with a code such as <code>SCHEDULER_UNKNOWN_SCHEDULE</code>.</p>
+    <h3>Details</h3>
+    <p><b>Coordination.</b> <i>None</i> (default): this instance runs the schedule. <i>Cluster: run once</i>: every pod computes the same runs; the pod that first sets the Redis key of the planned time sends the message. Clock differences between pods do not cause a duplicate, because the key holds the planned time. If Redis is down the run is skipped (or runs locally, marked <code>coordination: "degraded"</code>).</p>
+    <p><b>Overlap.</b> With <i>Skip</i> or <i>Queue one</i> a run holds a lease until a <i>schedule done</i> node receives its <code>runId</code> or until <i>Max run time</i>. A late done of an older run never releases a newer one.</p>
+    <p><b>DST.</b> A fixed time in the skipped hour runs right after the change; in the repeated hour it runs once. Intervals keep their real length.</p>
+    <p><b>Missed runs</b> are not caught up by default. <i>Run once if late</i> runs the last missed run after a restart if it is not older than the grace time.</p>
+    <p>The button runs the schedule now on the instance of this editor; it needs the <code>redkern.scheduler.write</code> permission. Without schedules the node works like core inject: button and run after deploy.</p>
+    <h3>References</h3>
+    <ul><li>Codes of the dialog checks: <code>SCH_E_*</code> errors, <code>SCH_W_*</code> warnings, <code>SCH_I_*</code> info; see the README.</li></ul>
+</script>
+
+<script type="text/javascript">
+(function () {
+    "use strict";
+    const E = window.RedkernSchedulerEditor;
+    const t = E.t;
+    const core = E.core;
+
+    // ---- done (SCH-UI-29, SCH-UI-30)
+    RED.nodes.registerType("redkern-scheduler-done", {
+        category: E.CATEGORY, color: E.COLOR, paletteLabel: "schedule done",
+        defaults: {
+            name: { value: "" },
+            scheduler: { value: "" },
+            runIdFrom: { value: "redkern.scheduler.runId", required: true },
+            outcome: { value: "ok" },
+            outcomeProperty: { value: "error" },
+            passOn: { value: true },
+            outputs: { value: 1 }
+        },
+        inputs: 1, outputs: 1, icon: "redkern-scheduler-done.svg",
+        align: function () { return this.passOn === false ? "right" : "left"; },
+        labelStyle: function () { return "node_label_italic"; },
+        label: function () {
+            if (this.name) return this.name;
+            const s = this.scheduler ? RED.nodes.node(this.scheduler) : null;
+            return s ? "done: " + (s.name || "schedule") : "schedule done";
+        },
+        oneditprepare: function () {
+            const node = this;
+            const sel = $("#node-input-scheduler");
+            $("<option>").val("").text(t("done.anyScheduler")).appendTo(sel);
+            RED.nodes.eachNode(function (n) { if (n.type === "redkern-scheduler") $("<option>").val(n.id).text((n.name || RED.utils.getNodeLabel(n)) + (n.z === node.z ? "" : " " + t("done.otherFlow"))).appendTo(sel); });
+            sel.val(node.scheduler || "");
+            $("#node-input-outcome").on("change", function () { $(".redkern-scheduler-outcome-prop").toggle($(this).val() === "msg"); }).trigger("change");
+            $("#node-input-runIdFrom").typedInput({ default: "msg", types: ["msg"] });
+            $("#node-input-outcomeProperty").typedInput({ default: "msg", types: ["msg"] });
+            $("#redkern-scheduler-show-scheduler").on("click", function (e) {
+                e.preventDefault();
+                const s = sel.val() ? RED.nodes.node(sel.val()) : null;
+                if (!s) { RED.notify(t("done.pickFirst"), "warning"); return; }
+                RED.view.reveal(s.id);
+            });
+        },
+        oneditsave: function () { this.outputs = $("#node-input-passOn").prop("checked") ? 1 : 0; }
+    });
+
+    // ---- time gate (SCH-UI-22..26)
+    let gateGrid = null;
+    RED.nodes.registerType("redkern-scheduler-gate", {
+        category: E.CATEGORY, color: E.COLOR, paletteLabel: "time gate",
+        defaults: {
+            name: { value: "" },
+            config: { value: "", type: "redkern-scheduler-config", required: false },
+            namedWindow: { value: "" },
+            window: { value: { tz: "", days: core.window.PRESETS.business.days }, validate: function (v) { return core.window.validateWindow(v).length === 0; } },
+            eventTime: { value: "now" },
+            timeProperty: { value: "timestamp" }
+        },
+        inputs: 1, outputs: 2, icon: "redkern-scheduler-gate.svg",
+        outputLabels: ["pass", "block"],
+        labelStyle: function () { return "node_label_italic"; },
+        label: function () {
+            if (this.name) return this.name;
+            if (this.namedWindow) return "gate: " + this.namedWindow;
+            return core.window.describeWindow(this.window || {}).replace(/^Allowed /, "");
+        },
+        oneditprepare: function () {
+            const node = this;
+            const state = { window: JSON.parse(JSON.stringify(node.window || { tz: "", days: {} })) };
+            const holder = $("#redkern-scheduler-gate-grid");
+            function draw() {
+                holder.empty();
+                if (gateGrid) gateGrid.destroy();
+                gateGrid = E.weekGrid(holder, core.window.toGrid(state.window), function (grid) { state.window = core.window.fromGrid(grid, state.window.tz); describe(); });
+                describe();
+            }
+            function describe() {
+                const cfgId = $("#node-input-config").val();
+                const cfg = E.configNode(cfgId);
+                let w = state.window;
+                const named = $("#node-input-namedWindow").val();
+                if (named && cfg) { const found = (cfg.windows || []).find(function (x) { return x.name === named || x.id === named; }); if (found) w = found; }
+                const hasCal = Boolean(cfg && cfg.calendar && cfg.calendar.length);
+                $("#redkern-scheduler-gate-desc").text(core.window.describeWindow(w, { hasCalendar: hasCal }));
+                try {
+                    const gate = core.window.createGate(w, { defaultTz: (cfg && cfg.timezone) || E.editorSettings().defaultTz || "process", calendar: E.calendarFor(cfgId) });
+                    const now = Date.now();
+                    const s = gate.state(now);
+                    const next = gate.nextChange(now);
+                    const nextText = next ? E.wall(next, gate.tz).date.slice(5) + " " + E.wall(next, gate.tz).time.slice(0, 5) : "";
+                    $("#redkern-scheduler-gate-now").text(t("gate.now." + (s.open ? "open" : s.reason === "excluded" ? "excluded" : "closed"), { until: nextText || "-", tz: gate.tz }));
+                } catch (e) { $("#redkern-scheduler-gate-now").text(""); }
+            }
+            E.tzField($("#redkern-scheduler-gate-tz"), state.window.tz, (E.editorSettings().defaultTz || "process") + ", " + t("common.default"), function (v) { state.window.tz = v; describe(); });
+            Object.keys(core.window.PRESETS).forEach(function (k) {
+                $('<button type="button" class="red-ui-button red-ui-button-small"></button>').text(t("gate.preset." + k)).appendTo("#redkern-scheduler-gate-presets").on("click", function (e) {
+                    e.preventDefault(); state.window.days = JSON.parse(JSON.stringify(core.window.PRESETS[k].days)); draw();
+                });
+            });
+            function namedOptions() {
+                const cfg = E.configNode($("#node-input-config").val());
+                const sel = $("#node-input-namedWindow").empty();
+                $("<option>").val("").text(t("gate.gridBelow")).appendTo(sel);
+                ((cfg && cfg.windows) || []).forEach(function (w) { $("<option>").val(w.name).text(w.name).appendTo(sel); });
+                sel.val(node.namedWindow || "");
+                $(".redkern-scheduler-gate-custom").toggle(!sel.val());
+            }
+            $("#node-input-config").on("change", function () { namedOptions(); describe(); });
+            $("#node-input-namedWindow").on("change", function () { $(".redkern-scheduler-gate-custom").toggle(!$(this).val()); describe(); });
+            namedOptions();
+            $("#node-input-eventTime").on("change", function () { $(".redkern-scheduler-gate-prop").toggle($(this).val() === "msg"); }).trigger("change");
+            $("#node-input-timeProperty").typedInput({ default: "msg", types: ["msg"] });
+            node._redkernGate = state;
+            draw();
+        },
+        oneditsave: function () {
+            this.window = core.window.normalizeWindow(this._redkernGate.window);
+            if (gateGrid) { gateGrid.destroy(); gateGrid = null; }
+        },
+        oneditcancel: function () { if (gateGrid) { gateGrid.destroy(); gateGrid = null; } }
+    });
+
+    // ---- events (SCH-UI-31)
+    RED.nodes.registerType("redkern-scheduler-events", {
+        category: E.CATEGORY, color: E.COLOR, paletteLabel: "schedule events",
+        defaults: {
+            name: { value: "" },
+            changes: { value: true },
+            runs: { value: false },
+            errors: { value: true },
+            schedulers: { value: [] }
+        },
+        inputs: 0, outputs: 1, icon: "redkern-scheduler-events.svg",
+        labelStyle: function () { return "node_label_italic"; },
+        label: function () { return this.name || "schedule events"; },
+        oneditprepare: function () {
+            const node = this;
+            const box = $("#redkern-scheduler-events-list");
+            const selected = new Set(node.schedulers || []);
+            RED.nodes.eachNode(function (n) {
+                if (n.type !== "redkern-scheduler") return;
+                const r = $('<div></div>').appendTo(box);
+                $('<input type="checkbox" style="width:auto">').val(n.id).prop("checked", selected.has(n.id)).appendTo(r);
+                $("<span></span>").text(" " + (n.name || RED.utils.getNodeLabel(n))).appendTo(r);
+            });
+        },
+        oneditsave: function () {
+            this.schedulers = $("#redkern-scheduler-events-list input:checked").map(function () { return $(this).val(); }).get();
+        }
+    });
+
+    // ---- rate limit (SCH-UI-32..37)
+    RED.nodes.registerType("redkern-scheduler-limit", {
+        category: E.CATEGORY, color: E.COLOR, paletteLabel: "rate limit",
+        defaults: {
+            name: { value: "" },
+            config: { value: "", type: "redkern-scheduler-config", required: false },
+            limit: { value: "" },
+            rate: { value: { value: 10, per: "s" }, validate: function (v) { return v && Number(v.value) > 0; } },
+            burst: { value: 1, validate: RED.validators.number() },
+            by: { value: "all" },
+            keyProperty: { value: "topic" },
+            coordination: { value: "cluster", validate: function (v) {
+                if (v !== "cluster") return true;
+                const cfg = E.configNode(this.config);
+                return Boolean(cfg && cfg.redisMode && cfg.redisMode !== "none");
+            } },
+            onLimit: { value: { policy: "queue", maxWaitS: 60, maxQueue: 1000 } },
+            limitedOutput: { value: true },
+            onCoordinationError: { value: "hold" },
+            localRate: { value: null, validate: function (v) { return this.onCoordinationError !== "local" || this.coordination !== "cluster" || (v && Number(v.value) > 0); } },
+            outputs: { value: 2 }
+        },
+        inputs: 1, outputs: 2, icon: "redkern-scheduler-limit.svg",
+        outputLabels: function (i) { return i === 0 ? "sent" : "limited"; },
+        labelStyle: function () { return "node_label_italic"; },
+        label: function () {
+            if (this.name) return this.name;
+            if (this.limit) return "limit: " + this.limit;
+            const r = this.rate || {};
+            return (r.value || "?") + " msg/" + ({ s: "s", m: "min", h: "h", d: "day" }[r.per] || "s") + (this.coordination === "none" ? " per pod" : "");
+        },
+        oneditprepare: function () {
+            const node = this;
+            const st = { rate: Object.assign({ value: 10, per: "s" }, node.rate), localRate: Object.assign({ value: 1, per: "s" }, node.localRate || {}),
+                onLimit: Object.assign({ policy: "queue", maxWaitS: 60, maxQueue: 1000 }, node.onLimit), coordination: node.coordination || "cluster", by: node.by || "all" };
+            node._redkernLimit = st;
+            const per = [{ value: "s", label: "second" }, { value: "m", label: "minute" }, { value: "h", label: "hour" }, { value: "d", label: "day" }];
+            E.stepper($("#redkern-scheduler-limit-rate"), st.rate.value, 1, 1000000, function (v) { st.rate.value = v; preview(); });
+            E.segmented($("#redkern-scheduler-limit-rate"), per, st.rate.per, function (v) { st.rate.per = v; preview(); });
+            E.segmented($("#redkern-scheduler-limit-by"), [{ value: "all", label: t("limit.allMessages") }, { value: "key", label: t("limit.perKey") }], st.by, function (v) { st.by = v; vis(); preview(); });
+            E.segmented($("#redkern-scheduler-limit-applies"), [{ value: "cluster", label: t("common.allPods") }, { value: "none", label: t("common.thisPod") }], st.coordination, function (v) { st.coordination = v; vis(); preview(); });
+            E.segmented($("#redkern-scheduler-limit-policy"), [{ value: "queue", label: t("limit.queue") }, { value: "reject", label: t("limit.reject") }], st.onLimit.policy, function (v) { st.onLimit.policy = v; vis(); preview(); });
+            E.stepper($("#redkern-scheduler-limit-maxwait"), st.onLimit.maxWaitS, 0, 86400, function (v) { st.onLimit.maxWaitS = v; preview(); });
+            E.stepper($("#redkern-scheduler-limit-maxqueue"), st.onLimit.maxQueue, 1, E.editorSettings().limitMaxQueue || 10000, function (v) { st.onLimit.maxQueue = v; });
+            E.stepper($("#redkern-scheduler-limit-localrate"), st.localRate.value, 1, 1000000, function (v) { st.localRate.value = v; preview(); });
+            E.segmented($("#redkern-scheduler-limit-localrate"), per, st.localRate.per, function (v) { st.localRate.per = v; preview(); });
+            $("#node-input-keyProperty").typedInput({ default: "msg", types: ["msg"] });
+            function namedOptions() {
+                const cfg = E.configNode($("#node-input-config").val());
+                const sel = $("#node-input-limit").empty();
+                $("<option>").val("").text(t("limit.thisNode")).appendTo(sel);
+                ((cfg && cfg.limits) || []).forEach(function (l) { $("<option>").val(l.name).text(t("limit.namedOption", { name: l.name, value: l.rate.value, per: l.rate.per, burst: l.burst })).appendTo(sel); });
+                sel.val(node.limit || "");
+            }
+            function vis() {
+                $(".redkern-scheduler-limit-own").toggle(!$("#node-input-limit").val());
+                $(".redkern-scheduler-limit-key").toggle(st.by === "key");
+                $(".redkern-scheduler-limit-queue").toggle(st.onLimit.policy === "queue");
+                $(".redkern-scheduler-limit-cluster").toggle(st.coordination === "cluster");
+                $(".redkern-scheduler-limit-local").toggle(st.coordination === "cluster" && $("#node-input-onCoordinationError").val() === "local");
+            }
+            function preview() {
+                const cfg = E.configNode($("#node-input-config").val());
+                const named = $("#node-input-limit").val();
+                const l = named && cfg ? (cfg.limits || []).find(function (x) { return x.name === named; }) : null;
+                const rate = l ? l.rate : st.rate;
+                const burst = l ? l.burst : Number($("#node-input-burst").val()) || 1;
+                const T = { s: 1000, m: 60000, h: 3600000, d: 86400000 }[rate.per] / rate.value;
+                const interval = T >= 60000 ? Math.round(T / 60000) + " min" : T >= 1000 ? Math.round(T / 100) / 10 + " s" : Math.round(T) + " ms";
+                let text = t("limit.preview.base", { interval: interval, burst: burst });
+                if (st.by === "key") text += t("limit.preview.perKey", { property: $("#node-input-keyProperty").typedInput("value") || "topic" });
+                text += t(st.coordination === "cluster" ? "limit.preview.cluster" : "limit.preview.pod");
+                text += st.onLimit.policy === "queue" ? t("limit.preview.waits", { maxWait: st.onLimit.maxWaitS }) : t("limit.preview.rejects");
+                if (l) {
+                    let users = 0;
+                    RED.nodes.eachNode(function (n) { if (n.type === "redkern-scheduler-limit" && n.id !== node.id && n.limit === named && n.config === cfg.id) users++; });
+                    if (users) text += t("limit.preview.shared", { count: users });
+                }
+                $("#redkern-scheduler-limit-preview").text(text);
+                const issues = [];
+                if (st.coordination === "cluster" && !(cfg && cfg.redisMode && cfg.redisMode !== "none")) issues.push({ level: "error", code: "SCH_E_LIMIT_NO_CLUSTER", key: "SCH_E_LIMIT_NO_CLUSTER", params: {}, fix: { key: "thisPod", params: {}, patch: { coordination: "none" } } });
+                if (st.onLimit.policy === "queue" && st.onLimit.maxWaitS * 1000 < T) issues.push({ level: "warning", code: "SCH_W_LIMIT_MAX_WAIT", key: "SCH_W_LIMIT_MAX_WAIT", params: { maxWait: st.onLimit.maxWaitS, interval: interval }, fix: { key: "maxWaitInterval", params: {}, patch: { maxWaitS: Math.ceil(T / 1000) } } });
+                if (1000 / T > 1000) issues.push({ level: "info", code: "SCH_I_LIMIT_REDIS_CALLS", key: "SCH_I_LIMIT_REDIS_CALLS", params: {} });
+                E.renderIssues($("#redkern-scheduler-limit-issues"), issues, function (fix) {
+                    if (fix.patch.coordination) { st.coordination = fix.patch.coordination; $("#redkern-scheduler-limit-applies button[data-value='none']").trigger("click"); }
+                    if (fix.patch.maxWaitS) { st.onLimit.maxWaitS = fix.patch.maxWaitS; $("#redkern-scheduler-limit-maxwait input").val(fix.patch.maxWaitS); preview(); }
+                });
+            }
+            $("#node-input-config").on("change", function () { namedOptions(); vis(); preview(); });
+            $("#node-input-limit, #node-input-burst, #node-input-onCoordinationError").on("change input", function () { vis(); preview(); });
+            namedOptions(); vis(); preview();
+        },
+        oneditsave: function () {
+            const st = this._redkernLimit;
+            this.rate = { value: st.rate.value, per: st.rate.per };
+            this.by = st.by;
+            this.coordination = st.coordination;
+            this.onLimit = { policy: st.onLimit.policy, maxWaitS: st.onLimit.maxWaitS, maxQueue: st.onLimit.maxQueue };
+            this.localRate = $("#node-input-onCoordinationError").val() === "local" ? { value: st.localRate.value, per: st.localRate.per } : null;
+            this.outputs = $("#node-input-limitedOutput").prop("checked") ? 2 : 1;
+        }
+    });
+
+    // ---- msg rate (SCH-UI-38..43)
+    RED.nodes.registerType("redkern-scheduler-meter", {
+        category: E.CATEGORY, color: E.COLOR, paletteLabel: "msg rate",
+        defaults: {
+            name: { value: "" },
+            config: { value: "", type: "redkern-scheduler-config", required: false },
+            window: { value: { value: 1, unit: "m" } },
+            reportEveryS: { value: 1, validate: RED.validators.number() },
+            by: { value: "all" },
+            keyProperty: { value: "topic" },
+            maxKeys: { value: 1000 },
+            keyReport: { value: "each" },
+            onlyOnChange: { value: false },
+            warmup: { value: "send" },
+            coordination: { value: "cluster", validate: function (v) {
+                if (v !== "cluster" || this.by === "key") return true;
+                const cfg = E.configNode(this.config);
+                return Boolean(cfg && cfg.redisMode && cfg.redisMode !== "none");
+            } },
+            onCoordinationError: { value: "local" },
+            passThrough: { value: true },
+            startPaused: { value: false },
+            outputs: { value: 2 }
+        },
+        inputs: 1, outputs: 2, icon: "redkern-scheduler-meter.svg",
+        outputLabels: ["rate", "messages"],
+        labelStyle: function () { return "node_label_italic"; },
+        label: function () {
+            if (this.name) return this.name;
+            const w = this.window || { value: 1, unit: "m" };
+            return "msg / " + (w.value === 1 ? "" : w.value + " ") + ({ s: "s", m: "min", h: "h" }[w.unit] || "min");
+        },
+        oneditprepare: function () {
+            const node = this;
+            const st = { window: Object.assign({ value: 1, unit: "m" }, node.window), by: node.by || "all", keyReport: node.keyReport || "each", warmup: node.warmup || "send" };
+            node._redkernMeter = st;
+            E.stepper($("#redkern-scheduler-meter-window"), st.window.value, 1, 60, function (v) { st.window.value = v; preview(); });
+            E.segmented($("#redkern-scheduler-meter-window"), [{ value: "s", label: t("units.second") }, { value: "m", label: t("units.minute") }, { value: "h", label: t("units.hour") }], st.window.unit, function (v) { st.window.unit = v; preview(); });
+            E.segmented($("#redkern-scheduler-meter-by"), [{ value: "all", label: t("limit.allMessages") }, { value: "key", label: t("limit.perKey") }], st.by, function (v) { st.by = v; vis(); preview(); });
+            E.segmented($("#redkern-scheduler-meter-keyreport"), [{ value: "each", label: t("meter.eachKey") }, { value: "all", label: t("meter.allKeys") }], st.keyReport, function (v) { st.keyReport = v; preview(); });
+            E.segmented($("#redkern-scheduler-meter-warmup"), [{ value: "send", label: t("meter.warmupSend") }, { value: "extrapolate", label: t("meter.warmupExtrapolate") }, { value: "skip", label: t("meter.warmupSkip") }], st.warmup, function (v) { st.warmup = v; });
+            $("#node-input-keyProperty").typedInput({ default: "msg", types: ["msg"] });
+            $("#redkern-scheduler-meter-podonly").prop("checked", node.coordination === "none");
+            function vis() {
+                $(".redkern-scheduler-meter-key").toggle(st.by === "key");
+                $("#redkern-scheduler-meter-podonly").prop("disabled", st.by === "key").attr("title", st.by === "key" ? t("meter.perKeyPod") : "");
+                if (st.by === "key") $("#redkern-scheduler-meter-podonly").prop("checked", true);
+                $(".redkern-scheduler-meter-cluster").toggle(!$("#redkern-scheduler-meter-podonly").prop("checked"));
+            }
+            function preview() {
+                const pod = $("#redkern-scheduler-meter-podonly").prop("checked");
+                const every = Number($("#node-input-reportEveryS").val()) || 1;
+                const unit = { s: "s", m: "min", h: "h" }[st.window.unit];
+                const windowS = st.window.value * { s: 1, m: 60, h: 3600 }[st.window.unit];
+                let text = t("meter.preview.base", { every: every, window: st.window.value + " " + unit });
+                text += st.by === "key" ? t("meter.preview.perKey", { property: $("#node-input-keyProperty").typedInput("value") || "topic", keys: $("#node-input-maxKeys").val() || 1000 }) : t(pod ? "meter.preview.pod" : "meter.preview.cluster");
+                text += t("meter.preview.full", { window: st.window.value + " " + unit });
+                $("#redkern-scheduler-meter-preview").text(text);
+                const cfg = E.configNode($("#node-input-config").val());
+                const issues = [];
+                if (!pod && st.by !== "key" && !(cfg && cfg.redisMode && cfg.redisMode !== "none")) issues.push({ level: "error", code: "SCH_E_METER_NO_CLUSTER", key: "SCH_E_METER_NO_CLUSTER", params: {}, fix: { key: "thisPod", params: {}, patch: { pod: true } } });
+                if (every > windowS) issues.push({ level: "warning", code: "SCH_W_METER_REPORT", key: "SCH_W_METER_REPORT", params: { every: every, window: st.window.value + " " + unit }, fix: { key: "reportWindow", params: {}, patch: { every: windowS } } });
+                if (st.by === "key" && st.keyReport === "each" && every === 1 && Number($("#node-input-maxKeys").val()) > 100) issues.push({ level: "warning", code: "SCH_W_METER_KEYS", key: "SCH_W_METER_KEYS", params: { keys: $("#node-input-maxKeys").val() }, fix: { key: "allKeys", params: {}, patch: { keyReport: "all" } } });
+                if (pod || st.by === "key") issues.push({ level: "info", code: "SCH_I_METER_POD", key: "SCH_I_METER_POD", params: {} });
+                E.renderIssues($("#redkern-scheduler-meter-issues"), issues, function (fix) {
+                    if (fix.patch.pod) { $("#redkern-scheduler-meter-podonly").prop("checked", true); vis(); }
+                    if (fix.patch.every) $("#node-input-reportEveryS").val(Math.min(3600, fix.patch.every));
+                    if (fix.patch.keyReport) $("#redkern-scheduler-meter-keyreport button[data-value='all']").trigger("click");
+                    preview();
+                });
+            }
+            $("#redkern-scheduler-meter-podonly, #node-input-reportEveryS, #node-input-maxKeys, #node-input-config").on("change input", function () { vis(); preview(); });
+            vis(); preview();
+        },
+        oneditsave: function () {
+            const st = this._redkernMeter;
+            this.window = { value: st.window.value, unit: st.window.unit };
+            this.by = st.by;
+            this.keyReport = st.keyReport;
+            this.warmup = st.warmup;
+            this.coordination = $("#redkern-scheduler-meter-podonly").prop("checked") || st.by === "key" ? "none" : "cluster";
+            this.outputs = $("#node-input-passThrough").prop("checked") ? 2 : 1;
+        }
+    });
+})();
+</script>
+
+<script type="text/html" data-template-name="redkern-scheduler-done">
+    <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> <span data-i18n="common.name"></span></label><input type="text" id="node-input-name"></div>
+    <div class="form-row"><label for="node-input-scheduler"><span data-i18n="done.scheduler"></span></label><select id="node-input-scheduler" style="width:60%"></select> <button type="button" class="red-ui-button red-ui-button-small" id="redkern-scheduler-show-scheduler"><span data-i18n="done.showScheduler"></span></button></div>
+    <div class="form-row"><label for="node-input-runIdFrom"><span data-i18n="done.runIdFrom"></span></label><input type="text" id="node-input-runIdFrom"></div>
+    <div class="form-row"><label for="node-input-outcome"><span data-i18n="done.outcome"></span></label><select id="node-input-outcome"><option value="ok">ok</option><option value="error">error</option><option value="msg" data-i18n="done.fromMsg"></option></select></div>
+    <div class="form-row redkern-scheduler-outcome-prop"><label for="node-input-outcomeProperty"></label><input type="text" id="node-input-outcomeProperty"></div>
+    <div class="form-row"><label></label><input type="checkbox" id="node-input-passOn" style="width:auto"> <span data-i18n="done.passOn"></span></div>
+</script>
+<script type="text/html" data-help-name="redkern-scheduler-done">
+    <p>Ends a run of a scheduler and releases its overlap lease, so the next run may start.</p>
+    <h3>Inputs</h3>
+    <dl class="message-properties"><dt>redkern.scheduler.runId <span class="property-type">string</span></dt><dd>The run to end (or the property set in <i>Run id from</i>).</dd></dl>
+    <h3>Outputs</h3>
+    <dl class="message-properties"><dt>redkern.scheduler.done <span class="property-type">object</span></dt><dd><code>{ runId, durationMs, outcome, released }</code>. <code>released: false</code> means the lease had already expired or belongs to a newer run.</dd></dl>
+    <h3>Details</h3>
+    <p>Put it after the last node of the run, and also after a Catch node with outcome <i>error</i>. It may sit on another flow and, with cluster coordination, on another pod if the message keeps its <code>runId</code>. Without a runId it logs <code>SCHEDULER_NO_RUN_ID</code> and passes the message on.</p>
+</script>
+
+<script type="text/html" data-template-name="redkern-scheduler-gate">
+    <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> <span data-i18n="common.name"></span></label><input type="text" id="node-input-name"></div>
+    <div class="form-row"><label for="node-input-config"><i class="fa fa-cog"></i> <span data-i18n="common.config"></span></label><input type="text" id="node-input-config"></div>
+    <div class="form-row"><label for="node-input-namedWindow"><span data-i18n="gate.namedWindow"></span></label><select id="node-input-namedWindow"></select></div>
+    <div class="form-row redkern-scheduler-gate-custom redkern-scheduler-row"><label><i class="fa fa-globe"></i> <span data-i18n="common.timezone"></span></label><span id="redkern-scheduler-gate-tz"></span></div>
+    <div class="form-row redkern-scheduler-gate-custom"><span id="redkern-scheduler-gate-presets"></span></div>
+    <div class="form-row redkern-scheduler-gate-custom"><div id="redkern-scheduler-gate-grid"></div><div class="form-tips" data-i18n="gate.gridTip"></div></div>
+    <div class="form-row"><b id="redkern-scheduler-gate-desc"></b><div id="redkern-scheduler-gate-now"></div></div>
+    <div class="form-row"><label for="node-input-eventTime"><span data-i18n="gate.eventTime"></span></label><select id="node-input-eventTime"><option value="now" data-i18n="gate.eventNow"></option><option value="scheduledFor" data-i18n="gate.eventScheduled"></option><option value="msg" data-i18n="gate.eventProperty"></option></select></div>
+    <div class="form-row redkern-scheduler-gate-prop"><label for="node-input-timeProperty"></label><input type="text" id="node-input-timeProperty"></div>
+</script>
+<script type="text/html" data-help-name="redkern-scheduler-gate">
+    <p>Passes messages only in allowed hours of the week, for example quiet hours for notifications, without function nodes.</p>
+    <h3>Outputs</h3>
+    <ol class="node-ports">
+        <li>pass<dl class="message-properties"><dt>redkern.scheduler.gate <span class="property-type">object</span></dt><dd><code>{ decision, window, reason, nextChangeAt }</code>; <code>reason</code> is <code>window</code>, <code>outside</code> or <code>excluded</code>.</dd></dl></li>
+        <li>block<dl class="message-properties"><dt>redkern.scheduler.gate.nextChangeAt <span class="property-type">string</span></dt><dd>When the gate opens next. The node does not hold messages: put them in a Redis queue with this time if they must wait, so a pod restart does not lose them.</dd></dl></li>
+    </ol>
+    <h3>Details</h3>
+    <p>The window has its own timezone and respects calendar exclusions of the config node. Event time can be the current time, the planned time of a scheduler run or a timestamp in the message (for the recipient's local time).</p>
+</script>
+
+<script type="text/html" data-template-name="redkern-scheduler-events">
+    <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> <span data-i18n="common.name"></span></label><input type="text" id="node-input-name"></div>
+    <div class="form-row"><label><span data-i18n="events.events"></span></label>
+        <input type="checkbox" id="node-input-changes" style="width:auto"> <span data-i18n="events.changes"></span>
+        <input type="checkbox" id="node-input-runs" style="width:auto;margin-left:10px"> <span data-i18n="events.runs"></span>
+        <input type="checkbox" id="node-input-errors" style="width:auto;margin-left:10px"> <span data-i18n="events.errors"></span></div>
+    <div class="form-row"><label><span data-i18n="events.schedulers"></span></label><div id="redkern-scheduler-events-list" style="display:inline-block;max-height:160px;overflow:auto"></div></div>
+    <div class="form-tips" data-i18n="events.noSelection"></div>
+</script>
+<script type="text/html" data-help-name="redkern-scheduler-events">
+    <p>Emits changes, runs and errors of scheduler nodes as structured events, usually to store them in a database for an audit log.</p>
+    <h3>Outputs</h3>
+    <dl class="message-properties">
+        <dt>topic <span class="property-type">string</span></dt><dd>The event: <code>schedule.added</code>, <code>schedule.removed</code>, <code>schedule.paused</code>, <code>schedule.resumed</code>, <code>run.fired</code>, <code>run.manual</code>, <code>run.skipped</code>, <code>run.released</code>, <code>run.timeout</code>, <code>error</code>.</dd>
+        <dt>payload <span class="property-type">object</span></dt><dd><code>{ event, at, node, schedule, actor, source, reason, before, after, runId, outcome, code, pod }</code> (schemas/event.json). <code>before</code> and <code>after</code> hold the full schedule.</dd>
+    </dl>
+    <h3>Details</h3>
+    <p>Each pod emits only its own events, so events nodes of all pods together give the full log without duplicates. Runs are off by default because they can be many.</p>
+</script>
+
+<script type="text/html" data-template-name="redkern-scheduler-limit">
+    <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> <span data-i18n="common.name"></span></label><input type="text" id="node-input-name"></div>
+    <div class="form-row"><label for="node-input-config"><i class="fa fa-cog"></i> <span data-i18n="common.config"></span></label><input type="text" id="node-input-config"></div>
+    <div class="form-row"><label for="node-input-limit"><span data-i18n="limit.limit"></span></label><select id="node-input-limit"></select></div>
+    <div class="form-row redkern-scheduler-limit-own redkern-scheduler-row"><label><span data-i18n="limit.rate"></span></label><span id="redkern-scheduler-limit-rate"></span></div>
+    <div class="form-row redkern-scheduler-limit-own"><label for="node-input-burst"><span data-i18n="limit.burst"></span></label><input type="number" id="node-input-burst" min="1" style="width:80px"></div>
+    <div class="form-row redkern-scheduler-row"><label><span data-i18n="limit.by"></span></label><span id="redkern-scheduler-limit-by"></span></div>
+    <div class="form-row redkern-scheduler-limit-key"><label for="node-input-keyProperty"></label><input type="text" id="node-input-keyProperty"></div>
+    <div class="form-row redkern-scheduler-row"><label><span data-i18n="limit.appliesTo"></span></label><span id="redkern-scheduler-limit-applies"></span></div>
+    <div class="form-row redkern-scheduler-row"><label><span data-i18n="limit.overLimit"></span></label><span id="redkern-scheduler-limit-policy"></span></div>
+    <div class="form-row redkern-scheduler-limit-queue redkern-scheduler-row"><label><span data-i18n="limit.maxWait"></span></label><span id="redkern-scheduler-limit-maxwait"></span> <span data-i18n="units.s"></span></div>
+    <div class="form-row redkern-scheduler-limit-queue redkern-scheduler-row"><label><span data-i18n="limit.maxQueue"></span></label><span id="redkern-scheduler-limit-maxqueue"></span> <span data-i18n="limit.perPod"></span></div>
+    <div class="form-row"><label></label><input type="checkbox" id="node-input-limitedOutput" style="width:auto"> <span data-i18n="limit.limitedOutput"></span></div>
+    <div class="form-row redkern-scheduler-limit-cluster"><label for="node-input-onCoordinationError"><span data-i18n="scheduler.redisDown"></span></label><select id="node-input-onCoordinationError"><option value="hold" data-i18n="limit.hold"></option><option value="local" data-i18n="limit.localLimit"></option></select></div>
+    <div class="form-row redkern-scheduler-limit-local redkern-scheduler-row"><label></label><span id="redkern-scheduler-limit-localrate"></span><span class="redkern-scheduler-hint" style="margin:0" data-i18n="limit.localHint"></span></div>
+    <div class="form-row"><i id="redkern-scheduler-limit-preview"></i></div>
+    <div id="redkern-scheduler-limit-issues"></div>
+</script>
+<script type="text/html" data-help-name="redkern-scheduler-limit">
+    <p>Passes messages no faster than a rate shared by all pods through Redis. Replaces core delay in <i>Rate limit</i> mode where the limit must hold for the whole deployment, not for one pod.</p>
+    <h3>Outputs</h3>
+    <ol class="node-ports">
+        <li>sent<dl class="message-properties"><dt>redkern.scheduler.limit <span class="property-type">object</span></dt><dd><code>{ name, waitMs, coordination, keyHash? }</code>. The per-key value appears only as a hash.</dd></dl></li>
+        <li>limited<dl class="message-properties"><dt>redkern.scheduler.limit.reason <span class="property-type">string</span></dt><dd><code>max-wait</code>, <code>queue-full</code>, <code>no-key</code> or <code>redis-unavailable</code>, with <code>rejected: true</code>.</dd></dl></li>
+    </ol>
+    <h3>Details</h3>
+    <p>The algorithm is GCRA in a Lua script: one Redis call per message, one key per limit; time comes from Redis, so pod clocks do not matter. The guarantee is that the limit is not exceeded; queued messages of a pod that restarts are lost and their slots stay used. Messages that must survive a restart should come from Kafka or Redis Streams and be acknowledged after sending.</p>
+    <p><code>msg.reset</code> clears the queue of this pod. Flush and <code>msg.rate</code> are not supported because they would break the shared limit.</p>
+</script>
+
+<script type="text/html" data-template-name="redkern-scheduler-meter">
+    <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> <span data-i18n="common.name"></span></label><input type="text" id="node-input-name"></div>
+    <div class="form-row"><label for="node-input-config"><i class="fa fa-cog"></i> <span data-i18n="common.config"></span></label><input type="text" id="node-input-config"></div>
+    <div class="form-row redkern-scheduler-row"><label><span data-i18n="meter.window"></span></label><span id="redkern-scheduler-meter-window"></span></div>
+    <div class="form-row"><label for="node-input-reportEveryS"><span data-i18n="meter.reportEvery"></span></label><input type="number" id="node-input-reportEveryS" min="1" max="3600" style="width:80px"> <span data-i18n="units.s"></span></div>
+    <div class="form-row redkern-scheduler-row"><label><span data-i18n="limit.by"></span></label><span id="redkern-scheduler-meter-by"></span></div>
+    <div class="form-row redkern-scheduler-meter-key"><label for="node-input-keyProperty"></label><input type="text" id="node-input-keyProperty"></div>
+    <div class="form-row redkern-scheduler-meter-key"><label for="node-input-maxKeys"><span data-i18n="meter.maxKeys"></span></label><input type="number" id="node-input-maxKeys" min="1" style="width:80px"></div>
+    <div class="form-row redkern-scheduler-meter-key redkern-scheduler-row"><label><span data-i18n="meter.keyReport"></span></label><span id="redkern-scheduler-meter-keyreport"></span></div>
+    <div class="form-row"><label><span data-i18n="limit.appliesTo"></span></label><input type="checkbox" id="redkern-scheduler-meter-podonly" style="width:auto"> <span data-i18n="common.thisPod"></span></div>
+    <div class="form-row redkern-scheduler-meter-cluster"><label for="node-input-onCoordinationError"><span data-i18n="scheduler.redisDown"></span></label><select id="node-input-onCoordinationError"><option value="local" data-i18n="meter.podOnly"></option><option value="skip" data-i18n="meter.skipReports"></option></select></div>
+    <div class="form-row redkern-scheduler-row"><label><span data-i18n="meter.warmup"></span></label><span id="redkern-scheduler-meter-warmup"></span></div>
+    <div class="form-row"><label></label><input type="checkbox" id="node-input-onlyOnChange" style="width:auto"> <span data-i18n="meter.onlyOnChange"></span>
+        <input type="checkbox" id="node-input-startPaused" style="width:auto;margin-left:10px"> <span data-i18n="meter.startPaused"></span></div>
+    <div class="form-row"><label></label><input type="checkbox" id="node-input-passThrough" style="width:auto"> <span data-i18n="meter.passThrough"></span></div>
+    <div class="form-row"><i id="redkern-scheduler-meter-preview"></i></div>
+    <div id="redkern-scheduler-meter-issues"></div>
+</script>
+<script type="text/html" data-help-name="redkern-scheduler-meter">
+    <p>Counts messages in a sliding window and sends the number to the flow (alert, branch switch, slowing a source) without delaying the messages. Like node-red-contrib-msg-speed, with the same port order, and optionally counted across all pods.</p>
+    <h3>Inputs</h3>
+    <dl class="message-properties"><dt>redkern.scheduler.meter.command <span class="property-type">string</span></dt><dd><code>reset</code>, <code>pause</code>, <code>resume</code> or <code>report</code>, optional <code>key</code>. Also <code>speed_reset</code>, <code>speed_pause</code>, <code>speed_resume</code> of msg-speed. Control messages are not counted or passed.</dd></dl>
+    <h3>Outputs</h3>
+    <ol class="node-ports">
+        <li>rate<dl class="message-properties"><dt>payload <span class="property-type">number | object</span></dt><dd>Messages in the window; with <i>One message with all keys</i> <code>{ total, keys }</code>.</dd>
+            <dt>redkern.scheduler.meter <span class="property-type">object</span></dt><dd><code>{ name, window, count, perSecond, warmup, extrapolated, scope, coordination, at }</code>.</dd></dl></li>
+        <li>messages<dd>Input messages unchanged.</dd></li>
+    </ol>
+    <h3>Details</h3>
+    <p>For graphs in Grafana use <code>rate(redkern_scheduler_meter_messages_total[1m])</code>; the node is for numbers the flow itself needs. With all pods, one pod sends each report. The measurement does not survive a restart.</p>
+</script>

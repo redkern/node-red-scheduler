@@ -1,0 +1,886 @@
+{
+  "requirements": [
+    {
+      "id": "SCH-UX-1",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/browser/editor.test.js#every mode is built with clicks"
+    },
+    {
+      "id": "SCH-UX-2",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/browser/parity.test.js#Node and browser compute the same runs"
+    },
+    {
+      "id": "SCH-UX-3",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/validate.test.js#field out of range"
+    },
+    {
+      "id": "SCH-UX-4",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#invalid schedule does not run"
+    },
+    {
+      "id": "SCH-UX-5",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/integration/cluster.test.js#Redis down: skip with metric"
+    },
+    {
+      "id": "SCH-UX-6",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "README.md field and metric names; schemas/*.json"
+    },
+    {
+      "id": "SCH-UX-7",
+      "stage": "alpha.1",
+      "method": "lint",
+      "evidence": "scripts/check-editor.js: no external URLs"
+    },
+    {
+      "id": "SCH-UX-8",
+      "stage": "alpha.1",
+      "method": "lint",
+      "evidence": "scripts/check-editor.js: catalog keys and core message templates"
+    },
+    {
+      "id": "SCH-UX-9",
+      "stage": "beta.1",
+      "method": "review",
+      "evidence": "nodes/icons, nodes/scheduler.html colors and statuses"
+    },
+    {
+      "id": "SCH-ARCH-1",
+      "stage": "alpha.1",
+      "method": "lint",
+      "evidence": "scripts/check-pack.js: runtime dependencies"
+    },
+    {
+      "id": "SCH-ARCH-2",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#inject once after delay maps to onStart"
+    },
+    {
+      "id": "SCH-ARCH-3",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/browser/parity.test.js#Node and browser compute the same runs"
+    },
+    {
+      "id": "SCH-ARCH-4",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/validate.test.js#schema rejects unknown fields"
+    },
+    {
+      "id": "SCH-ARCH-5",
+      "stage": "rc.1",
+      "method": "ci",
+      "evidence": ".github/workflows/ci.yml matrix Node 22/24 x Node-RED 4.1/5"
+    },
+    {
+      "id": "SCH-UI-1",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-2",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-3",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-4",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-5",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/model.test.js#workday honours calendar exclusions"
+    },
+    {
+      "id": "SCH-UI-6",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-7",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/core-misc.test.js#templates are valid schedules"
+    },
+    {
+      "id": "SCH-UI-8",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/core-misc.test.js#descriptions"
+    },
+    {
+      "id": "SCH-UI-9",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-10",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/validate.test.js#density line"
+    },
+    {
+      "id": "SCH-UI-11",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/browser/parity.test.js#Node and browser compute the same runs"
+    },
+    {
+      "id": "SCH-UI-12",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/validate.test.js#only errors make a schedule invalid"
+    },
+    {
+      "id": "SCH-UI-13",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/validate.test.js#only errors make a schedule invalid"
+    },
+    {
+      "id": "SCH-UI-14",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-15",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-16",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-17",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-18",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-19",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-20",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-21",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-22",
+      "stage": "beta.1",
+      "method": "test",
+      "evidence": "test/unit/core-misc.test.js#time gate windows"
+    },
+    {
+      "id": "SCH-UI-23",
+      "stage": "beta.1",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-24",
+      "stage": "beta.1",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-25",
+      "stage": "beta.1",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-26",
+      "stage": "beta.1",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-27",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-28",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-29",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-30",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-31",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-32",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-33",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-34",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#rate limit without cluster"
+    },
+    {
+      "id": "SCH-UI-35",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-36",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-37",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-38",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-39",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-40",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#msg rate: reports on output 1"
+    },
+    {
+      "id": "SCH-UI-41",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-42",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-UI-43",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
+    },
+    {
+      "id": "SCH-SB-1",
+      "stage": "beta.1",
+      "method": "review",
+      "evidence": "plugins/scheduler-plugins.html; test/browser/editor.test.js covers the sidebar"
+    },
+    {
+      "id": "SCH-SB-2",
+      "stage": "beta.1",
+      "method": "review",
+      "evidence": "plugins/scheduler-plugins.html; test/browser/editor.test.js covers the sidebar"
+    },
+    {
+      "id": "SCH-SB-3",
+      "stage": "beta.1",
+      "method": "review",
+      "evidence": "plugins/scheduler-plugins.html; test/browser/editor.test.js covers the sidebar"
+    },
+    {
+      "id": "SCH-SB-4",
+      "stage": "beta.1",
+      "method": "review",
+      "evidence": "plugins/scheduler-plugins.html; test/browser/editor.test.js covers the sidebar"
+    },
+    {
+      "id": "SCH-SB-5",
+      "stage": "beta.1",
+      "method": "review",
+      "evidence": "plugins/scheduler-plugins.html; test/browser/editor.test.js covers the sidebar"
+    },
+    {
+      "id": "SCH-SB-6",
+      "stage": "beta.1",
+      "method": "review",
+      "evidence": "plugins/scheduler-plugins.html; test/browser/editor.test.js covers the sidebar"
+    },
+    {
+      "id": "SCH-SB-7",
+      "stage": "beta.1",
+      "method": "review",
+      "evidence": "plugins/scheduler-plugins.html; test/browser/editor.test.js covers the sidebar"
+    },
+    {
+      "id": "SCH-SB-8",
+      "stage": "beta.1",
+      "method": "review",
+      "evidence": "plugins/scheduler-plugins.html; test/browser/editor.test.js covers the sidebar"
+    },
+    {
+      "id": "SCH-SB-9",
+      "stage": "beta.1",
+      "method": "review",
+      "evidence": "plugins/scheduler-plugins.html; test/browser/editor.test.js covers the sidebar"
+    },
+    {
+      "id": "SCH-SB-10",
+      "stage": "beta.1",
+      "method": "review",
+      "evidence": "plugins/scheduler-plugins.html; test/browser/editor.test.js covers the sidebar"
+    },
+    {
+      "id": "SCH-CFG-1",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/model.test.js#daily: several times"
+    },
+    {
+      "id": "SCH-CFG-2",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/validate.test.js#only errors make a schedule invalid"
+    },
+    {
+      "id": "SCH-CFG-3",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/validate.test.js#duplicate names"
+    },
+    {
+      "id": "SCH-CFG-4",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/model.test.js#once: local ISO dates"
+    },
+    {
+      "id": "SCH-CFG-5",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/model.test.js#resolveTz chain"
+    },
+    {
+      "id": "SCH-CFG-6",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/model.test.js#exclusions mark runs"
+    },
+    {
+      "id": "SCH-CFG-7",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/integration/migration.test.js#inject interval set by hand"
+    },
+    {
+      "id": "SCH-CFG-8",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/model.test.js#normalize is byte-stable"
+    },
+    {
+      "id": "SCH-CFG-9",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "nodes/scheduler.js PARAMS and README settings table"
+    },
+    {
+      "id": "SCH-CFG-10",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/limit-meter.test.js#per key keeps a limit"
+    },
+    {
+      "id": "SCH-CFG-11",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#rate limit without cluster"
+    },
+    {
+      "id": "SCH-CFG-12",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#msg rate: reports on output 1"
+    },
+    {
+      "id": "SCH-CFG-13",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "lib/runtime/meter-node.js maxKeys cap"
+    },
+    {
+      "id": "SCH-RT-1",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/model.test.js#cron with seconds"
+    },
+    {
+      "id": "SCH-RT-2",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/model.test.js#DST spring"
+    },
+    {
+      "id": "SCH-RT-3",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/runtime.test.js#timer splits long waits"
+    },
+    {
+      "id": "SCH-RT-4",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "lib/runtime/engine.js: state keyed by schedule id"
+    },
+    {
+      "id": "SCH-RT-5",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#scheduler sends with the msg contract"
+    },
+    {
+      "id": "SCH-RT-6",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/processes.test.js#3 Node-RED processes"
+    },
+    {
+      "id": "SCH-RT-7",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/cluster.test.js#catchup-once after all pods were down"
+    },
+    {
+      "id": "SCH-RT-8",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/engine-extra.test.js#state GC removes"
+    },
+    {
+      "id": "SCH-RT-9",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/cluster.test.js#Redis down: skip with metric"
+    },
+    {
+      "id": "SCH-RT-10",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/cluster.test.js#catchup-once after all pods were down"
+    },
+    {
+      "id": "SCH-RT-11",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/engine-extra.test.js#per-schedule outputs, onStart, jitter"
+    },
+    {
+      "id": "SCH-RT-12",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/runtime.test.js#file state survives a restart"
+    },
+    {
+      "id": "SCH-RT-13",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/runtime.test.js#file state survives a restart"
+    },
+    {
+      "id": "SCH-RT-14",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/cluster.test.js#queue one"
+    },
+    {
+      "id": "SCH-RT-15",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/cluster.test.js#done from another pod releases"
+    },
+    {
+      "id": "SCH-RT-16",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/engine-extra.test.js#commands: describe"
+    },
+    {
+      "id": "SCH-RT-17",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/cluster.test.js#done from another pod releases"
+    },
+    {
+      "id": "SCH-RT-18",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#inject once after delay maps to onStart"
+    },
+    {
+      "id": "SCH-RT-19",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "kit lifecycle close budget"
+    },
+    {
+      "id": "SCH-RT-20",
+      "stage": "beta.1",
+      "method": "test",
+      "evidence": "test/unit/core-misc.test.js#time gate windows"
+    },
+    {
+      "id": "SCH-RT-21",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/limit-meter.test.js#3 pods, limit 10 msg/s"
+    },
+    {
+      "id": "SCH-RT-22",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/unit/runtime.test.js#local GCRA"
+    },
+    {
+      "id": "SCH-RT-23",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/limit-meter.test.js#per key keeps a limit"
+    },
+    {
+      "id": "SCH-RT-24",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/limit-meter.test.js#per key keeps a limit"
+    },
+    {
+      "id": "SCH-RT-25",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#rate limit without cluster"
+    },
+    {
+      "id": "SCH-RT-26",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#rate limit without cluster"
+    },
+    {
+      "id": "SCH-RT-27",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/limit-meter.test.js#Redis down: hold rejects"
+    },
+    {
+      "id": "SCH-RT-28",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#rate limit without cluster"
+    },
+    {
+      "id": "SCH-RT-29",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "lib/runtime/limit-node.js close drops the queue"
+    },
+    {
+      "id": "SCH-RT-30",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "lib/runtime/limit-node.js msg.reset"
+    },
+    {
+      "id": "SCH-RT-31",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/unit/meter-accuracy.test.js#window 5 min"
+    },
+    {
+      "id": "SCH-RT-32",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/unit/runtime.test.js#meter ring buffer"
+    },
+    {
+      "id": "SCH-RT-33",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/unit/meter-accuracy.test.js#estimation (Extrapolate)"
+    },
+    {
+      "id": "SCH-RT-34",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/unit/meter-accuracy.test.js#per key: 20 000 keys"
+    },
+    {
+      "id": "SCH-RT-35",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/limit-meter.test.js#3 pods, 90 msg/s"
+    },
+    {
+      "id": "SCH-RT-36",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/limit-meter.test.js#3 pods, 90 msg/s"
+    },
+    {
+      "id": "SCH-RT-37",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "lib/runtime/meter-node.js degraded path"
+    },
+    {
+      "id": "SCH-RT-38",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#msg rate: reports on output 1"
+    },
+    {
+      "id": "SCH-MSG-1",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#scheduler sends with the msg contract"
+    },
+    {
+      "id": "SCH-MSG-2",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#scheduler sends with the msg contract"
+    },
+    {
+      "id": "SCH-MSG-3",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "lib/runtime/engine.js msg.redkern guard"
+    },
+    {
+      "id": "SCH-MSG-4",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#commands: status, pause, trigger"
+    },
+    {
+      "id": "SCH-MSG-5",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/runtime.test.js#bad commands"
+    },
+    {
+      "id": "SCH-MSG-6",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/cluster.test.js#dynamic schedules in Redis"
+    },
+    {
+      "id": "SCH-MSG-7",
+      "stage": "beta.1",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#gate: pass and block outputs"
+    },
+    {
+      "id": "SCH-MSG-8",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#done: releases, adds metadata"
+    },
+    {
+      "id": "SCH-MSG-9",
+      "stage": "beta.1",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#events: pause and trigger"
+    },
+    {
+      "id": "SCH-MSG-10",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/limit-meter.test.js#per key keeps a limit"
+    },
+    {
+      "id": "SCH-MSG-11",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#msg rate: reports on output 1"
+    },
+    {
+      "id": "SCH-MET-1",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/cluster.test.js#3 pods with clock skew"
+    },
+    {
+      "id": "SCH-MET-2",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "nodes/scheduler.js metrics source and internal server"
+    },
+    {
+      "id": "SCH-MET-3",
+      "stage": "rc.1",
+      "method": "review",
+      "evidence": "README.md alerts and observability/prometheus-rules.yaml"
+    },
+    {
+      "id": "SCH-MET-4",
+      "stage": "beta.1",
+      "method": "test",
+      "evidence": "test/browser/editor.test.js#actions are audited with the adminAuth user"
+    },
+    {
+      "id": "SCH-MET-5",
+      "stage": "alpha.1",
+      "method": "review",
+      "evidence": "kit logger with dedupe keys"
+    },
+    {
+      "id": "SCH-MET-6",
+      "stage": "alpha.2",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#rate limit without cluster"
+    },
+    {
+      "id": "SCH-MET-7",
+      "stage": "alpha.2",
+      "method": "review",
+      "evidence": "lib/runtime/meter-node.js metrics"
+    },
+    {
+      "id": "SCH-NFR-1",
+      "stage": "alpha.1",
+      "method": "test",
+      "evidence": "test/unit/model.test.js#10 runs are cheap"
+    },
+    {
+      "id": "SCH-NFR-2",
+      "stage": "rc.1",
+      "method": "test",
+      "evidence": "test/integration/processes.test.js#3 Node-RED processes"
+    },
+    {
+      "id": "SCH-NFR-3",
+      "stage": "beta.1",
+      "method": "test",
+      "evidence": "test/browser/editor.test.js#sidebar with 500 schedules"
+    },
+    {
+      "id": "SCH-NFR-4",
+      "stage": "beta.1",
+      "method": "review",
+      "evidence": "keyboard: test/browser/editor.test.js week grid; light and dark theme checked by hand before release"
+    },
+    {
+      "id": "SCH-MIG-1",
+      "stage": "rc.1",
+      "method": "review",
+      "evidence": "README.md migration from core inject"
+    },
+    {
+      "id": "SCH-MIG-2",
+      "stage": "rc.1",
+      "method": "test",
+      "evidence": "test/integration/migration.test.js#inject interval set by hand"
+    },
+    {
+      "id": "SCH-MIG-3",
+      "stage": "rc.1",
+      "method": "test",
+      "evidence": "test/unit/validate.test.js#process zone after migration"
+    },
+    {
+      "id": "SCH-MIG-4",
+      "stage": "rc.1",
+      "method": "test",
+      "evidence": "test/integration/migration.test.js#crontab runs equal core inject"
+    },
+    {
+      "id": "SCH-MIG-5",
+      "stage": "rc.1",
+      "method": "test",
+      "evidence": "test/integration/nodes.test.js#inject once after delay maps to onStart"
+    },
+    {
+      "id": "SCH-MIG-6",
+      "stage": "rc.1",
+      "method": "review",
+      "evidence": "README.md migration from core delay"
+    },
+    {
+      "id": "SCH-MIG-7",
+      "stage": "rc.1",
+      "method": "review",
+      "evidence": "README.md migration from msg-speed"
+    }
+  ]
+}

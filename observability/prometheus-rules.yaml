@@ -1,0 +1,39 @@
+# Alerts for @redkern/node-red-scheduler (SCH-MET-3, SCH-MET-6). Adjust the thresholds per team.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: redkern-scheduler
+spec:
+  groups:
+    - name: redkern-scheduler
+      rules:
+        - alert: RedkernSchedulerStuck
+          expr: (time() - max by (node, schedule) (redkern_scheduler_next_fire_timestamp_seconds > 0)) > 300
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "Schedule {{ $labels.schedule }} of {{ $labels.node }} has a next fire in the past"
+        - alert: RedkernSchedulerDuplicate
+          # Cluster mode: every pod sees each planned run once (fired or skipped_duplicate), so the
+          # fired runs of all pods must not exceed what one pod saw. "instance" is the scrape target.
+          expr: sum by (node, schedule) (increase(redkern_scheduler_fires_total{outcome="fired"}[10m])) > max by (node, schedule) (sum by (node, schedule, instance) (increase(redkern_scheduler_fires_total{outcome=~"fired|skipped_duplicate"}[10m]))) + 0.5
+          for: 0m
+          labels: { severity: critical }
+          annotations:
+            summary: "Schedule {{ $labels.schedule }} fired more than once per planned run"
+        - alert: RedkernSchedulerRunTimeouts
+          expr: increase(redkern_scheduler_run_timeouts_total[30m]) > 0
+          labels: { severity: warning }
+          annotations:
+            summary: "Runs of {{ $labels.schedule }} ended by max run time without a done node"
+        - alert: RedkernSchedulerRedisErrors
+          expr: increase(redkern_scheduler_coordination_errors_total[5m]) > 0
+          labels: { severity: warning }
+          annotations:
+            summary: "Scheduler Redis coordination errors on {{ $labels.node }} ({{ $labels.code }})"
+        - alert: RedkernSchedulerLimitRejects
+          expr: sum by (node, limit) (rate(redkern_scheduler_limit_messages_total{outcome=~"rejected_.*"}[5m])) > 0
+          for: 15m
+          labels: { severity: info }
+          annotations:
+            summary: "Rate limit {{ $labels.limit }} rejects messages: input is above the limit"

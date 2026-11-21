@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "package": "@redkern/node-red-scheduler",
+  "automated": [
+    "npm run build && git diff --exit-code resources/scheduler-core.js",
+    "npm run check:editor",
+    "npm run verify:requirements",
+    "npm run check:pack",
+    "npm test",
+    "npm run test:integration (Redis)",
+    "SCH_SOAK_S=1000 npm run test:integration (once per release)",
+    "npm run test:browser",
+    "npm run test:coverage"
+  ],
+  "human": [
+    { "id": "usability", "check": "3 junior or middle developers without a briefing set up the 6 tasks of section 11 in at most 2 minutes each, and no schedule would fire at a wrong time in production" },
+    { "id": "themes", "check": "Dialog, gate grid and sidebar are readable in the light and a dark theme" },
+    { "id": "dev-copy", "check": "rc ran for a month in dev on a copy of production flows; inject nodes replaced by hand fired at the same times" },
+    { "id": "review", "check": "A reviewer other than the author approved the exact commit being released" }
+  ]
+}

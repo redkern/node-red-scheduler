@@ -1,0 +1,33 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '24']
+        node-red: ['4.1.15', '5.0.7']
+    services:
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm install --no-save node-red@${{ matrix.node-red }}
+      - run: npm run build && git diff --exit-code resources/scheduler-core.js
+      - run: npm run check:editor
+      - run: npm run verify:requirements
+      - run: npm run check:pack
+      - run: npm test
+      - run: npm run test:integration
+      - run: npx playwright install --with-deps chromium && npm run test:browser

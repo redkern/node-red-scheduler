@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="60" viewBox="0 0 40 60">
+  <title>Msg rate</title>
+  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4">
+    <rect x="9" y="10" width="22" height="18" rx="2.5"/><path d="M9 16h22M15 7v5M25 7v5"/>
+    <path d="M12 52V44M20 52V37M28 52V41"/>
+  </g>
+</svg>

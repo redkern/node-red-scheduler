@@ -1,0 +1,892 @@
+{
+ "from": "2026-11-19T12:00:00Z",
+ "calendar": [
+  {
+   "from": "2026-12-25",
+   "name": "Christmas"
+  },
+  {
+   "from": "2027-01-01",
+   "to": "2027-01-02",
+   "name": "New Year"
+  }
+ ],
+ "schedules": [
+  {
+   "id": "fx0000",
+   "name": "daily",
+   "mode": "daily",
+   "times": [
+    "10:00",
+    "18:30"
+   ],
+   "days": [
+    "mon",
+    "tue",
+    "wed",
+    "thu",
+    "fri"
+   ],
+   "tz": "Europe/Kyiv"
+  },
+  {
+   "id": "fx0001",
+   "name": "dst",
+   "mode": "daily",
+   "times": [
+    "02:30",
+    "03:30"
+   ],
+   "days": "*",
+   "tz": "Europe/Kyiv"
+  },
+  {
+   "id": "fx0002",
+   "name": "every15",
+   "mode": "interval",
+   "every": {
+    "value": 15,
+    "unit": "m"
+   },
+   "align": true,
+   "window": {
+    "from": "09:00",
+    "to": "21:00",
+    "days": [
+     "mon",
+     "tue",
+     "wed",
+     "thu",
+     "fri"
+    ]
+   },
+   "tz": "Europe/Kyiv"
+  },
+  {
+   "id": "fx0003",
+   "name": "every7",
+   "mode": "interval",
+   "every": {
+    "value": 7,
+    "unit": "m"
+   },
+   "align": true,
+   "tz": "Europe/Kyiv"
+  },
+  {
+   "id": "fx0004",
+   "name": "hourly",
+   "mode": "interval",
+   "every": {
+    "value": 2,
+    "unit": "h"
+   },
+   "align": true,
+   "window": {
+    "from": "22:00",
+    "to": "04:00"
+   },
+   "tz": "Europe/Kyiv"
+  },
+  {
+   "id": "fx0005",
+   "name": "lastwork",
+   "mode": "monthly",
+   "day": {
+    "kind": "lastWorkday"
+   },
+   "times": [
+    "09:00"
+   ],
+   "months": "*",
+   "tz": "Europe/Kyiv"
+  },
+  {
+   "id": "fx0006",
+   "name": "firstwork",
+   "mode": "monthly",
+   "day": {
+    "kind": "firstWorkday"
+   },
+   "times": [
+    "09:00"
+   ],
+   "months": [
+    1,
+    4,
+    7,
+    10
+   ],
+   "tz": "Europe/Kyiv"
+  },
+  {
+   "id": "fx0007",
+   "name": "nth",
+   "mode": "monthly",
+   "day": {
+    "kind": "nthWeekday",
+    "n": 2,
+    "weekday": "tue"
+   },
+   "times": [
+    "08:15"
+   ],
+   "months": "*",
+   "tz": "Europe/Kyiv"
+  },
+  {
+   "id": "fx0008",
+   "name": "cron",
+   "mode": "cron",
+   "cron": "0 */5 9-18 * * 1-5",
+   "tz": "Europe/Kyiv"
+  },
+  {
+   "id": "fx0009",
+   "name": "once",
+   "mode": "once",
+   "at": [
+    "2027-03-28T03:30",
+    "2027-10-31T03:30"
+   ],
+   "tz": "Europe/Kyiv"
+  },
+  {
+   "id": "fx0010",
+   "name": "cronL",
+   "mode": "cron",
+   "cron": "30 23 L * *",
+   "tz": "Europe/Kyiv"
+  },
+  {
+   "id": "fx0011",
+   "name": "daily",
+   "mode": "daily",
+   "times": [
+    "10:00",
+    "18:30"
+   ],
+   "days": [
+    "mon",
+    "tue",
+    "wed",
+    "thu",
+    "fri"
+   ],
+   "tz": "UTC"
+  },
+  {
+   "id": "fx0012",
+   "name": "dst",
+   "mode": "daily",
+   "times": [
+    "02:30",
+    "03:30"
+   ],
+   "days": "*",
+   "tz": "UTC"
+  },
+  {
+   "id": "fx0013",
+   "name": "every15",
+   "mode": "interval",
+   "every": {
+    "value": 15,
+    "unit": "m"
+   },
+   "align": true,
+   "window": {
+    "from": "09:00",
+    "to": "21:00",
+    "days": [
+     "mon",
+     "tue",
+     "wed",
+     "thu",
+     "fri"
+    ]
+   },
+   "tz": "UTC"
+  },
+  {
+   "id": "fx0014",
+   "name": "every7",
+   "mode": "interval",
+   "every": {
+    "value": 7,
+    "unit": "m"
+   },
+   "align": true,
+   "tz": "UTC"
+  },
+  {
+   "id": "fx0015",
+   "name": "hourly",
+   "mode": "interval",
+   "every": {
+    "value": 2,
+    "unit": "h"
+   },
+   "align": true,
+   "window": {
+    "from": "22:00",
+    "to": "04:00"
+   },
+   "tz": "UTC"
+  },
+  {
+   "id": "fx0016",
+   "name": "lastwork",
+   "mode": "monthly",
+   "day": {
+    "kind": "lastWorkday"
+   },
+   "times": [
+    "09:00"
+   ],
+   "months": "*",
+   "tz": "UTC"
+  },
+  {
+   "id": "fx0017",
+   "name": "firstwork",
+   "mode": "monthly",
+   "day": {
+    "kind": "firstWorkday"
+   },
+   "times": [
+    "09:00"
+   ],
+   "months": [
+    1,
+    4,
+    7,
+    10
+   ],
+   "tz": "UTC"
+  },
+  {
+   "id": "fx0018",
+   "name": "nth",
+   "mode": "monthly",
+   "day": {
+    "kind": "nthWeekday",
+    "n": 2,
+    "weekday": "tue"
+   },
+   "times": [
+    "08:15"
+   ],
+   "months": "*",
+   "tz": "UTC"
+  },
+  {
+   "id": "fx0019",
+   "name": "cron",
+   "mode": "cron",
+   "cron": "0 */5 9-18 * * 1-5",
+   "tz": "UTC"
+  },
+  {
+   "id": "fx0020",
+   "name": "once",
+   "mode": "once",
+   "at": [
+    "2027-03-28T03:30",
+    "2027-10-31T03:30"
+   ],
+   "tz": "UTC"
+  },
+  {
+   "id": "fx0021",
+   "name": "cronL",
+   "mode": "cron",
+   "cron": "30 23 L * *",
+   "tz": "UTC"
+  },
+  {
+   "id": "fx0022",
+   "name": "daily",
+   "mode": "daily",
+   "times": [
+    "10:00",
+    "18:30"
+   ],
+   "days": [
+    "mon",
+    "tue",
+    "wed",
+    "thu",
+    "fri"
+   ],
+   "tz": "Europe/Berlin"
+  },
+  {
+   "id": "fx0023",
+   "name": "dst",
+   "mode": "daily",
+   "times": [
+    "02:30",
+    "03:30"
+   ],
+   "days": "*",
+   "tz": "Europe/Berlin"
+  },
+  {
+   "id": "fx0024",
+   "name": "every15",
+   "mode": "interval",
+   "every": {
+    "value": 15,
+    "unit": "m"
+   },
+   "align": true,
+   "window": {
+    "from": "09:00",
+    "to": "21:00",
+    "days": [
+     "mon",
+     "tue",
+     "wed",
+     "thu",
+     "fri"
+    ]
+   },
+   "tz": "Europe/Berlin"
+  },
+  {
+   "id": "fx0025",
+   "name": "every7",
+   "mode": "interval",
+   "every": {
+    "value": 7,
+    "unit": "m"
+   },
+   "align": true,
+   "tz": "Europe/Berlin"
+  },
+  {
+   "id": "fx0026",
+   "name": "hourly",
+   "mode": "interval",
+   "every": {
+    "value": 2,
+    "unit": "h"
+   },
+   "align": true,
+   "window": {
+    "from": "22:00",
+    "to": "04:00"
+   },
+   "tz": "Europe/Berlin"
+  },
+  {
+   "id": "fx0027",
+   "name": "lastwork",
+   "mode": "monthly",
+   "day": {
+    "kind": "lastWorkday"
+   },
+   "times": [
+    "09:00"
+   ],
+   "months": "*",
+   "tz": "Europe/Berlin"
+  },
+  {
+   "id": "fx0028",
+   "name": "firstwork",
+   "mode": "monthly",
+   "day": {
+    "kind": "firstWorkday"
+   },
+   "times": [
+    "09:00"
+   ],
+   "months": [
+    1,
+    4,
+    7,
+    10
+   ],
+   "tz": "Europe/Berlin"
+  },
+  {
+   "id": "fx0029",
+   "name": "nth",
+   "mode": "monthly",
+   "day": {
+    "kind": "nthWeekday",
+    "n": 2,
+    "weekday": "tue"
+   },
+   "times": [
+    "08:15"
+   ],
+   "months": "*",
+   "tz": "Europe/Berlin"
+  },
+  {
+   "id": "fx0030",
+   "name": "cron",
+   "mode": "cron",
+   "cron": "0 */5 9-18 * * 1-5",
+   "tz": "Europe/Berlin"
+  },
+  {
+   "id": "fx0031",
+   "name": "once",
+   "mode": "once",
+   "at": [
+    "2027-03-28T03:30",
+    "2027-10-31T03:30"
+   ],
+   "tz": "Europe/Berlin"
+  },
+  {
+   "id": "fx0032",
+   "name": "cronL",
+   "mode": "cron",
+   "cron": "30 23 L * *",
+   "tz": "Europe/Berlin"
+  },
+  {
+   "id": "fx0033",
+   "name": "daily",
+   "mode": "daily",
+   "times": [
+    "10:00",
+    "18:30"
+   ],
+   "days": [
+    "mon",
+    "tue",
+    "wed",
+    "thu",
+    "fri"
+   ],
+   "tz": "America/New_York"
+  },
+  {
+   "id": "fx0034",
+   "name": "dst",
+   "mode": "daily",
+   "times": [
+    "02:30",
+    "03:30"
+   ],
+   "days": "*",
+   "tz": "America/New_York"
+  },
+  {
+   "id": "fx0035",
+   "name": "every15",
+   "mode": "interval",
+   "every": {
+    "value": 15,
+    "unit": "m"
+   },
+   "align": true,
+   "window": {
+    "from": "09:00",
+    "to": "21:00",
+    "days": [
+     "mon",
+     "tue",
+     "wed",
+     "thu",
+     "fri"
+    ]
+   },
+   "tz": "America/New_York"
+  },
+  {
+   "id": "fx0036",
+   "name": "every7",
+   "mode": "interval",
+   "every": {
+    "value": 7,
+    "unit": "m"
+   },
+   "align": true,
+   "tz": "America/New_York"
+  },
+  {
+   "id": "fx0037",
+   "name": "hourly",
+   "mode": "interval",
+   "every": {
+    "value": 2,
+    "unit": "h"
+   },
+   "align": true,
+   "window": {
+    "from": "22:00",
+    "to": "04:00"
+   },
+   "tz": "America/New_York"
+  },
+  {
+   "id": "fx0038",
+   "name": "lastwork",
+   "mode": "monthly",
+   "day": {
+    "kind": "lastWorkday"
+   },
+   "times": [
+    "09:00"
+   ],
+   "months": "*",
+   "tz": "America/New_York"
+  },
+  {
+   "id": "fx0039",
+   "name": "firstwork",
+   "mode": "monthly",
+   "day": {
+    "kind": "firstWorkday"
+   },
+   "times": [
+    "09:00"
+   ],
+   "months": [
+    1,
+    4,
+    7,
+    10
+   ],
+   "tz": "America/New_York"
+  },
+  {
+   "id": "fx0040",
+   "name": "nth",
+   "mode": "monthly",
+   "day": {
+    "kind": "nthWeekday",
+    "n": 2,
+    "weekday": "tue"
+   },
+   "times": [
+    "08:15"
+   ],
+   "months": "*",
+   "tz": "America/New_York"
+  },
+  {
+   "id": "fx0041",
+   "name": "cron",
+   "mode": "cron",
+   "cron": "0 */5 9-18 * * 1-5",
+   "tz": "America/New_York"
+  },
+  {
+   "id": "fx0042",
+   "name": "once",
+   "mode": "once",
+   "at": [
+    "2027-03-28T03:30",
+    "2027-10-31T03:30"
+   ],
+   "tz": "America/New_York"
+  },
+  {
+   "id": "fx0043",
+   "name": "cronL",
+   "mode": "cron",
+   "cron": "30 23 L * *",
+   "tz": "America/New_York"
+  },
+  {
+   "id": "fx0044",
+   "name": "daily",
+   "mode": "daily",
+   "times": [
+    "10:00",
+    "18:30"
+   ],
+   "days": [
+    "mon",
+    "tue",
+    "wed",
+    "thu",
+    "fri"
+   ],
+   "tz": "Asia/Tokyo"
+  },
+  {
+   "id": "fx0045",
+   "name": "dst",
+   "mode": "daily",
+   "times": [
+    "02:30",
+    "03:30"
+   ],
+   "days": "*",
+   "tz": "Asia/Tokyo"
+  },
+  {
+   "id": "fx0046",
+   "name": "every15",
+   "mode": "interval",
+   "every": {
+    "value": 15,
+    "unit": "m"
+   },
+   "align": true,
+   "window": {
+    "from": "09:00",
+    "to": "21:00",
+    "days": [
+     "mon",
+     "tue",
+     "wed",
+     "thu",
+     "fri"
+    ]
+   },
+   "tz": "Asia/Tokyo"
+  },
+  {
+   "id": "fx0047",
+   "name": "every7",
+   "mode": "interval",
+   "every": {
+    "value": 7,
+    "unit": "m"
+   },
+   "align": true,
+   "tz": "Asia/Tokyo"
+  },
+  {
+   "id": "fx0048",
+   "name": "hourly",
+   "mode": "interval",
+   "every": {
+    "value": 2,
+    "unit": "h"
+   },
+   "align": true,
+   "window": {
+    "from": "22:00",
+    "to": "04:00"
+   },
+   "tz": "Asia/Tokyo"
+  },
+  {
+   "id": "fx0049",
+   "name": "lastwork",
+   "mode": "monthly",
+   "day": {
+    "kind": "lastWorkday"
+   },
+   "times": [
+    "09:00"
+   ],
+   "months": "*",
+   "tz": "Asia/Tokyo"
+  },
+  {
+   "id": "fx0050",
+   "name": "firstwork",
+   "mode": "monthly",
+   "day": {
+    "kind": "firstWorkday"
+   },
+   "times": [
+    "09:00"
+   ],
+   "months": [
+    1,
+    4,
+    7,
+    10
+   ],
+   "tz": "Asia/Tokyo"
+  },
+  {
+   "id": "fx0051",
+   "name": "nth",
+   "mode": "monthly",
+   "day": {
+    "kind": "nthWeekday",
+    "n": 2,
+    "weekday": "tue"
+   },
+   "times": [
+    "08:15"
+   ],
+   "months": "*",
+   "tz": "Asia/Tokyo"
+  },
+  {
+   "id": "fx0052",
+   "name": "cron",
+   "mode": "cron",
+   "cron": "0 */5 9-18 * * 1-5",
+   "tz": "Asia/Tokyo"
+  },
+  {
+   "id": "fx0053",
+   "name": "once",
+   "mode": "once",
+   "at": [
+    "2027-03-28T03:30",
+    "2027-10-31T03:30"
+   ],
+   "tz": "Asia/Tokyo"
+  },
+  {
+   "id": "fx0054",
+   "name": "cronL",
+   "mode": "cron",
+   "cron": "30 23 L * *",
+   "tz": "Asia/Tokyo"
+  },
+  {
+   "id": "fx0055",
+   "name": "daily",
+   "mode": "daily",
+   "times": [
+    "10:00",
+    "18:30"
+   ],
+   "days": [
+    "mon",
+    "tue",
+    "wed",
+    "thu",
+    "fri"
+   ],
+   "tz": "Australia/Sydney"
+  },
+  {
+   "id": "fx0056",
+   "name": "dst",
+   "mode": "daily",
+   "times": [
+    "02:30",
+    "03:30"
+   ],
+   "days": "*",
+   "tz": "Australia/Sydney"
+  },
+  {
+   "id": "fx0057",
+   "name": "every15",
+   "mode": "interval",
+   "every": {
+    "value": 15,
+    "unit": "m"
+   },
+   "align": true,
+   "window": {
+    "from": "09:00",
+    "to": "21:00",
+    "days": [
+     "mon",
+     "tue",
+     "wed",
+     "thu",
+     "fri"
+    ]
+   },
+   "tz": "Australia/Sydney"
+  },
+  {
+   "id": "fx0058",
+   "name": "every7",
+   "mode": "interval",
+   "every": {
+    "value": 7,
+    "unit": "m"
+   },
+   "align": true,
+   "tz": "Australia/Sydney"
+  },
+  {
+   "id": "fx0059",
+   "name": "hourly",
+   "mode": "interval",
+   "every": {
+    "value": 2,
+    "unit": "h"
+   },
+   "align": true,
+   "window": {
+    "from": "22:00",
+    "to": "04:00"
+   },
+   "tz": "Australia/Sydney"
+  },
+  {
+   "id": "fx0060",
+   "name": "lastwork",
+   "mode": "monthly",
+   "day": {
+    "kind": "lastWorkday"
+   },
+   "times": [
+    "09:00"
+   ],
+   "months": "*",
+   "tz": "Australia/Sydney"
+  },
+  {
+   "id": "fx0061",
+   "name": "firstwork",
+   "mode": "monthly",
+   "day": {
+    "kind": "firstWorkday"
+   },
+   "times": [
+    "09:00"
+   ],
+   "months": [
+    1,
+    4,
+    7,
+    10
+   ],
+   "tz": "Australia/Sydney"
+  },
+  {
+   "id": "fx0062",
+   "name": "nth",
+   "mode": "monthly",
+   "day": {
+    "kind": "nthWeekday",
+    "n": 2,
+    "weekday": "tue"
+   },
+   "times": [
+    "08:15"
+   ],
+   "months": "*",
+   "tz": "Australia/Sydney"
+  },
+  {
+   "id": "fx0063",
+   "name": "cron",
+   "mode": "cron",
+   "cron": "0 */5 9-18 * * 1-5",
+   "tz": "Australia/Sydney"
+  },
+  {
+   "id": "fx0064",
+   "name": "once",
+   "mode": "once",
+   "at": [
+    "2027-03-28T03:30",
+    "2027-10-31T03:30"
+   ],
+   "tz": "Australia/Sydney"
+  },
+  {
+   "id": "fx0065",
+   "name": "cronL",
+   "mode": "cron",
+   "cron": "30 23 L * *",
+   "tz": "Australia/Sydney"
+  }
+ ]
+}
