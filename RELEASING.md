@@ -25,5 +25,5 @@ A Trusted Publisher can only be added to a package that already exists. For the 
 1. Set the version in `package.json` and `package-lock.json` and add a dated `CHANGELOG.md` entry (`## 1.0.0 - YYYY-MM-DD`).
 2. Run `npm run build` and commit `resources/scheduler-core.js` if it changed.
 3. Push the commit to `main` and wait for CI (Node.js 22/24 x Node-RED 4.1/5, Redis integration, Playwright editor tests).
-4. Push the matching tag, for example `v1.0.0-rc.1` or `v1.0.0`. The workflow runs the audit, `check:release`, 100% coverage, the 1000 s soak, the browser tests and a smoke install of the packed tarball before releasing.
+4. Push the matching tag, for example `v1.0.0-rc.1` or `v1.0.0`. The workflow runs the audit, `check:release`, 100% coverage, 1000 s Redis-coordination and durable Redis Cluster consumer-recovery soaks, browser tests, and a smoke install of the packed tarball before releasing. The durable soak kills a Node-RED consumer; it does not simulate Redis-node failover.
 5. For npm releases verify `npm view @redkern/node-red-scheduler@<version> dist.attestations`, then install the package in a clean Node-RED user directory.

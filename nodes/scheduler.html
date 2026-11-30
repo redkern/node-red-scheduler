@@ -669,6 +669,12 @@
                 const cfg = E.configNode(this.config);
                 return Boolean(cfg && cfg.redisMode && cfg.redisMode !== "none");
             } },
+            durable: { value: false, validate: function (v) {
+                return !v || (this.coordination === "cluster" && (!this.overlap || this.overlap.policy === "allow") && this.onCoordinationError !== "fire-local");
+            } },
+            visibilityS: { value: 300, validate: function (v) {
+                return !this.durable || (Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 604800);
+            } },
             overlap: { value: { policy: "allow", scope: "schedule", maxRunS: 3600 } },
             misfire: { value: { policy: "skip", graceS: 300 } },
             onStart: { value: { enabled: false, delayS: 0.1 } },
@@ -1141,6 +1147,9 @@
             <div class="redkern-scheduler-hint" data-i18n="scheduler.coordinationNoneHint"></div>
             <div class="form-row"><label></label><input type="radio" name="redkern-scheduler-coordination" value="cluster" id="redkern-scheduler-coordination-cluster" style="width:auto"> <b data-i18n="scheduler.coordinationCluster"></b></div>
             <div class="redkern-scheduler-hint"><span data-i18n="scheduler.coordinationClusterHint"></span> <span id="redkern-scheduler-cluster-hint"></span></div>
+            <div class="form-row"><label></label><input type="checkbox" id="node-input-durable" style="width:auto"> <span data-i18n="scheduler.durable"></span></div>
+            <div class="redkern-scheduler-hint" data-i18n="scheduler.durableHint"></div>
+            <div class="form-row"><label for="node-input-visibilityS"><span data-i18n="scheduler.visibility"></span></label><input type="number" id="node-input-visibilityS" min="1" max="604800" style="width:90px"> <span data-i18n="units.s"></span></div>
             <div class="form-row redkern-scheduler-cluster-only"><label for="node-input-onCoordinationError"><span data-i18n="scheduler.redisDown"></span></label>
                 <select id="node-input-onCoordinationError"><option value="skip" data-i18n="scheduler.redisDownSkip"></option><option value="fire-local" data-i18n="scheduler.redisDownLocal"></option></select></div>
             <hr>
@@ -1352,7 +1361,7 @@
     <div class="form-row"><label></label><input type="checkbox" id="node-input-passOn" style="width:auto"> <span data-i18n="done.passOn"></span></div>
 </script>
 <script type="text/html" data-help-name="redkern-scheduler-done">
-    <p>Ends a run of a scheduler and releases its overlap lease, so the next run may start.</p>
+    <p>Ends a run of a scheduler and releases its overlap lease, so the next run may start. For durable runs it acknowledges the current delivery token for both ok and error outcomes.</p>
     <h3>Inputs</h3>
     <dl class="message-properties"><dt>redkern.scheduler.runId <span class="property-type">string</span></dt><dd>The run to end (or the property set in <i>Run id from</i>).</dd></dl>
     <h3>Outputs</h3>

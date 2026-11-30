@@ -8,7 +8,8 @@
     "npm run check:pack",
     "npm test",
     "npm run test:integration (Redis)",
-    "SCH_SOAK_S=1000 npm run test:integration (once per release)",
+    "SCH_SOAK_S=1000 npm run test:integration (Redis-coordination soak, once per release)",
+    "SCH_DURABLE_REDIS_NODES=<three-node Redis Cluster> SCH_DURABLE_SOAK_S=1000 node --test test/integration/durable-processes.test.js",
     "npm run test:browser",
     "npm run test:coverage"
   ],

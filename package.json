@@ -40,6 +40,7 @@
     "schemas/",
     "resources/",
     "examples/",
+    "observability/prometheus-rules.yaml",
     "README.md",
     "CHANGELOG.md",
     "LICENSE",
@@ -55,12 +56,12 @@
     "verify:requirements": "node scripts/check-req-ids.js",
     "check": "npm run build && npm run check:editor && npm run verify:requirements && npm test",
     "fixtures": "node scripts/make-fixtures.js && node scripts/make-verification.js",
-    "test:coverage": "node --experimental-test-coverage --test-coverage-include=lib/** --test-coverage-include=nodes/*.js --test-coverage-include=plugins/*.js --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 --test-concurrency=1 --test test/unit/*.test.js test/integration/*.test.js",
+    "test:coverage": "node --experimental-test-coverage --test-skip-pattern='3 Node-RED processes' --test-coverage-include=lib/** --test-coverage-include=nodes/*.js --test-coverage-include=plugins/*.js --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 --test-concurrency=1 --test test/unit/*.test.js test/integration/*.test.js",
     "check:release": "node scripts/check-release.js",
     "prepublishOnly": "npm run check:release"
   },
   "dependencies": {
-    "@redkern/node-red-kit": "^1.1.0",
+    "@redkern/node-red-kit": "^1.2.0",
     "croner": "11.0.1",
     "cronstrue": "3.43.0",
     "ioredis": "^6.0.0"

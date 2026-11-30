@@ -30,13 +30,13 @@ jobs:
     env:
       ALLOW_PRERELEASE: ${{ contains(github.ref_name, '-') && '1' || '0' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
       # Trusted Publishing needs npm 11.5.1 or later; Node.js 22 ships npm 10.
-      - run: npm install -g npm@11
+      - run: npm install -g npm@11.15.0
       - run: npm ci
       - name: Release identity
         run: |
@@ -55,10 +55,36 @@ jobs:
       # the editor, the pack and that the committed editor bundle is up to date.
       - run: npm run check:release
       - run: npm run test:coverage
+      - name: Start isolated Redis Cluster for durable soak
+        run: |
+          for port in 28111 28112 28113; do
+            docker run --detach --name "redkern-soak-redis-$port" --network host redis:7-alpine \
+              redis-server --bind 127.0.0.1 --port "$port" --cluster-enabled yes \
+              --cluster-config-file "nodes-$port.conf" --cluster-node-timeout 5000 \
+              --save '' --appendonly no --cluster-announce-ip 127.0.0.1 \
+              --cluster-announce-port "$port" --cluster-announce-bus-port "$((port + 10000))"
+          done
+          for attempt in $(seq 1 30); do
+            ready=1
+            for port in 28111 28112 28113; do
+              if ! docker exec "redkern-soak-redis-$port" redis-cli -p "$port" ping >/dev/null 2>&1; then ready=0; fi
+            done
+            if [ "$ready" -eq 1 ]; then break; fi
+            sleep 1
+          done
+          for port in 28111 28112 28113; do docker exec "redkern-soak-redis-$port" redis-cli -p "$port" ping; done
+          docker exec redkern-soak-redis-28111 redis-cli --cluster create \
+            127.0.0.1:28111 127.0.0.1:28112 127.0.0.1:28113 \
+            --cluster-replicas 0 --cluster-yes
       - name: Soak (acceptance criterion, once per release)
         run: npm run test:integration
         env:
           SCH_SOAK_S: '1000'
+          SCH_DURABLE_SOAK_S: '1000'
+          SCH_DURABLE_REDIS_NODES: '[{"host":"127.0.0.1","port":28111},{"host":"127.0.0.1","port":28112},{"host":"127.0.0.1","port":28113}]'
+      - name: Stop isolated Redis Cluster
+        if: always()
+        run: docker rm -f redkern-soak-redis-28111 redkern-soak-redis-28112 redkern-soak-redis-28113 || true
       - run: npx playwright install --with-deps chromium && npm run test:browser
       - run: git diff --exit-code
       - run: npm pack

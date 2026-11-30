@@ -12,6 +12,7 @@ const helper = require('node-red-node-test-helper');
 const schedulerNodes = require('../../nodes/scheduler.js');
 const catchNode = require('@node-red/nodes/core/common/25-catch.js');
 const scheduler = [schedulerNodes, catchNode];
+const { redisAvailable } = require('../support/harness.js');
 
 const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nrs-nodes-'));
 helper.init(require.resolve('node-red'), { userDir });
@@ -104,6 +105,20 @@ test('nodes', async (t) => {
     assert.deepEqual(m2.redkern.scheduler.done, { runId: null, durationMs: null, outcome: 'ok', released: false });
   });
 
+  await t.test('done node reports a failed durable acknowledgement and still passes the message on', async () => {
+    await helper.load(scheduler, [CFG,
+      { id: 's1', type: 'redkern-scheduler', config: 'cfg1', schedules: [{ ...TICK, every: { value: 1, unit: 'h' } }], wires: [[]] },
+      { id: 'd1', type: 'redkern-scheduler-done', scheduler: 's1', wires: [['h1']] },
+      { id: 'h1', type: 'helper' }]);
+    const output = once(helper.getNode('h1'));
+    helper.getNode('d1').receive({
+      redkern: { scheduler: { nodeId: 's1', runId: 'run', schedule: { id: TICK.id }, delivery: { id: 'delivery', token: 'token' } } }
+    });
+    const msg = await output;
+    assert.equal(msg.redkern.scheduler.done.released, false);
+    assert.equal(msg.redkern.scheduler.done.acked, undefined);
+  });
+
   await t.test('SCH-MSG-7 gate: pass and block outputs with decision and nextChangeAt', async () => {
     await helper.load(scheduler, [CFG,
       { id: 'g1', type: 'redkern-scheduler-gate', config: 'cfg1', window: { tz: 'Europe/Kyiv', days: { mon: ['09:00-18:00'] } }, eventTime: 'msg', timeProperty: 'ts', wires: [['pass'], ['block']] },
@@ -139,5 +154,34 @@ test('nodes', async (t) => {
     await helper.load(scheduler, [CFG, { id: 's1', type: 'redkern-scheduler', config: 'cfg1', coordination: 'cluster', schedules: [TICK], wires: [['h1']] }, { id: 'h1', type: 'helper' }]);
     const out = await collect(helper.getNode('h1'), 1300);
     assert.equal(out.length, 0);
+  });
+
+  await t.test('durable schedule done acknowledges error outcome', async (t) => {
+    const port = Number(process.env.REDIS_PORT || 6379);
+    if (!(await redisAvailable({ host: '127.0.0.1', port }))) { t.skip('Redis is not available'); return; }
+    const previousRole = process.env.REDKERN_SCHEDULER_ROLE;
+    process.env.REDKERN_SCHEDULER_ROLE = 'master';
+    t.after(() => {
+      if (previousRole === undefined) delete process.env.REDKERN_SCHEDULER_ROLE;
+      else process.env.REDKERN_SCHEDULER_ROLE = previousRole;
+    });
+    await helper.load(scheduler, [
+      { ...CFG, redisMode: 'standalone', redisHost: '127.0.0.1', redisPort: port, namespace: `nd${Date.now()}` },
+      { id: 's1', type: 'redkern-scheduler', config: 'cfg1', coordination: 'cluster', durable: true, visibilityS: 2, schedules: [TICK], wires: [['d1']] },
+      { id: 'd1', type: 'redkern-scheduler-done', scheduler: 's1', outcome: 'error', wires: [['h1']] },
+      { id: 'h1', type: 'helper' }
+    ]);
+    const messages = await collect(helper.getNode('h1'), 4500);
+    assert.ok(messages.length > 0);
+    for (const msg of messages) {
+      assert.equal(msg.redkern.scheduler.done.outcome, 'error');
+      assert.equal(msg.redkern.scheduler.done.acked, true);
+      assert.equal(msg.redkern.scheduler.delivery.attempt, 1);
+    }
+    const stale = once(helper.getNode('h1'));
+    helper.getNode('d1').receive({
+      redkern: { scheduler: { nodeId: 's1', runId: 'stale', schedule: { id: TICK.id }, delivery: { id: 'missing', token: 'stale-token' } } }
+    });
+    assert.equal((await stale).redkern.scheduler.done.acked, false);
   });
 });

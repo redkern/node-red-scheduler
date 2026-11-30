@@ -4,7 +4,7 @@ Schedules for Node-RED that a junior sets up with the mouse in a minute and cann
 
 - **Schedule builder** instead of cron: Interval, Daily, Monthly, Once, and Expert cron. Next to the fields the dialog always shows a description, the timezone, the next 10 runs, a 6-week calendar and warnings with one-click fixes.
 - **A timezone per schedule.** One node can hold schedules on Kyiv time and on UTC. DST follows the Debian cron rules.
-- **Run once per cluster** (opt-in): on an HPA instance with N pods a schedule fires exactly once, through one atomic Redis call, with no leader.
+- **Cluster coordination** (opt-in): on an HPA instance with N pods, a Redis key selects one pod for each scheduled tick, with no leader. This is not durable delivery; see [Cluster mode](#cluster-mode).
 - **Overlap protection**: a run holds a lease until a `schedule done` node ends it or until its max run time.
 - **Time gate**: pass messages only in allowed hours of the week (quiet hours), with a visual week grid.
 - **Schedules sidebar**: every schedule of the instance, pause, run now, release, active runs and a timeline with busy minutes.
@@ -19,7 +19,7 @@ cd ~/.node-red
 npm install @redkern/node-red-scheduler
 ```
 
-Requires Node.js 22+ and Node-RED 4.1 or 5.x. Runtime dependencies: `@redkern/node-red-kit` 1.1+, `croner`, `cronstrue`, `ioredis`. The editor loads nothing from a CDN.
+Requires Node.js 22+ and Node-RED 4.1 or 5.x. Runtime dependencies: `@redkern/node-red-kit` 1.2+, `croner`, `cronstrue`, `ioredis`. The editor loads nothing from a CDN.
 
 ## Nodes
 
@@ -65,6 +65,8 @@ Node fields that differ from the specification draft: the output mode is stored 
 
 `trigger`: `schedule`, `manual`, `catchup`, `command`, `start`, `queued`. `coordination`: `none`, `cluster`, `degraded`. The palette writes only to `msg.redkern.scheduler` and never replaces `msg.redkern`.
 
+Durable deliveries additionally carry `delivery: { id, token, attempt }`. Preserve this metadata until `schedule done`.
+
 ### Commands
 
 | Command | `msg.payload` |
@@ -82,12 +84,26 @@ The response is `{ ok, code?, message?, result? }` with `topic` = the command. E
 
 ## Cluster mode
 
-Choose *Cluster: run once* on the Reliability tab when the node lives on an HPA instance and the schedule must fire once for all pods. Every pod computes the same runs; at the planned time it calls one Lua script that checks the pause and sets `redkern:scheduler:<namespace>:{<node>:<schedule>}:fire:<plannedMs>` with `NX PX`. The pod that sets the key sends the message; the rest count `skipped_duplicate`. The key holds the planned, not the actual time, so clock differences between pods do not cause duplicates. If a pod dies, another one sets the key.
+Choose *Cluster: run once* on the Reliability tab to coordinate scheduled ticks across HPA pods. In the default non-durable mode every pod computes the same runs; at the planned time it calls one Lua script that checks the pause and sets `redkern:scheduler:<namespace>:{<node>:<schedule>}:fire:<plannedMs>` with `NX PX`. The pod that sets the key sends the message; the rest count `skipped_duplicate`. The key holds the planned, not the actual time.
+
+The key is set before the message is sent. If the winning pod dies after setting the key but before sending, the tick can be lost; the other pods cannot take it over while the key exists. This mode does not acknowledge downstream processing and is not an exactly-once or durable-delivery guarantee. Redis key eviction, expiration, or failover can also permit duplicates. Use idempotent downstream effects and do not rely on this mode alone for jobs that cannot be missed.
 
 - The namespace is required: the Redis (ElastiCache) is shared by several Node-RED instances. Use `${REDKERN_SCHEDULER_NAMESPACE}`.
-- Every key that can accumulate has a TTL (shared Redis with `volatile-lru`); schedule state is a hash without TTL and is garbage-collected under a lock after `stateGcHours`.
+- In the default non-durable mode fire keys have a TTL; schedule state is a hash without TTL and is garbage-collected under a lock after `stateGcHours`.
 - If Redis is down the run is skipped (yellow ring, `coordination_errors_total`) or, with *Run locally*, runs with `coordination: "degraded"`.
 - Without the cluster, state (pause, last run, dynamic schedules, leases) lives in a file in `userDir/redkern-scheduler/` with a single-writer lock. Pods sharing one volume do not write the same file: use the cluster or separate state directories.
+
+### Durable delivery (opt-in)
+
+Enable *Durable delivery* on every pod with the same flow, with cluster coordination, overlap **Allow** and Redis error **Skip**. Set `REDKERN_SCHEDULER_ROLE=master` on exactly one pod per namespace and `REDKERN_SCHEDULER_ROLE=worker` on every other pod. Durable nodes reject missing or invalid roles. Deployment must prevent concurrent masters; there is no election or fencing between masters.
+
+The master records the authoritative schedules in Redis. Workers continue using that last recorded state if the master is unavailable; before the master first activates a schedule, workers do not accept its ticks. Scheduled and catch-up ticks accepted by Redis are stored before delivery and retried after the acknowledgement timeout (default 300 seconds). Manual, command and on-start runs are not durable. Wire `schedule done` after processing and preserve `msg.redkern.scheduler`: both `ok` and `error` acknowledge the delivery. A superseded delivery token cannot acknowledge a later attempt. A failed acknowledgement is logged and the delivery remains eligible for retry.
+
+Delivery is **at least once**, not exactly once. Use `(nodeId, schedule.id, scheduledForMs)` as an idempotency key; `runId` changes on redelivery. The existing misfire policy governs ticks not accepted while Redis or all pods were unavailable. Redis persistence, replication/failover, capacity, and eviction must be configured for the desired durability; Redis scripting does not roll back earlier writes if a later command fails.
+
+The queue has no size limit or TTL. Monitor `redkern_scheduler_durable_pending` and the supplied backlog alert, Redis memory and persistence. The delivery index and token sequence are retained after queue cancellation to avoid losing an active queue or reusing an old acknowledgement token.
+
+When the master removes a schedule or node, it cancels pending deliveries and marks the schedule inactive in Redis, even if workers still have the old flow. Stale workers cannot enqueue new deliveries until the master activates the schedule again. Already claimed or sent messages cannot be recalled. Redis must be available during removal; failures are logged and require reconciliation by a running master. If the master is down, workers keep the last recorded state, so removal is not applied until the master returns.
 
 ## Settings
 
@@ -98,6 +114,7 @@ Each parameter resolves from the environment, then `settings.js`, then the defau
 | Palette enabled | `REDKERN_SCHEDULER_ENABLED` | `redkernSchedulerConfigEnabled` | `true` |
 | Default timezone | `REDKERN_SCHEDULER_TZ` | `redkernSchedulerConfigTz` | server zone |
 | Namespace | `REDKERN_SCHEDULER_NAMESPACE` | `redkernSchedulerConfigNamespace` | - |
+| Durable role | `REDKERN_SCHEDULER_ROLE` (`master` or `worker`) | `redkernSchedulerConfigRole` | - |
 | Minimum interval | `REDKERN_SCHEDULER_MIN_INTERVAL_S` | `redkernSchedulerConfigMinIntervalS` | 1 |
 | Cluster warning below | `REDKERN_SCHEDULER_CLUSTER_MIN_INTERVAL_S` | `redkernSchedulerConfigClusterMinIntervalS` | 10 |
 | Dynamic schedules per node | `REDKERN_SCHEDULER_MAX_DYNAMIC_PER_NODE` | `redkernSchedulerConfigMaxDynamicPerNode` | 50 |
@@ -121,11 +138,12 @@ With the redkern prometheus palette the metrics appear in its `/metrics`; otherw
 
 | Metric | Labels |
 | --- | --- |
-| `redkern_scheduler_fires_total` | node, schedule, outcome (`fired`, `skipped_duplicate`, `skipped_paused`, `skipped_excluded`, `skipped_overlap`, `skipped_error`, `queued`, `catchup`, `manual`, `start`) |
+| `redkern_scheduler_fires_total` | node, schedule, outcome (`fired`, `durable_fired`, `redelivered`, `skipped_duplicate`, `skipped_paused`, `skipped_excluded`, `skipped_overlap`, `skipped_error`, `skipped_removed`, `queued`, `catchup`, `manual`, `start`) |
 | `redkern_scheduler_fire_lag_seconds` | node |
 | `redkern_scheduler_run_duration_seconds` | node, schedule |
 | `redkern_scheduler_next_fire_timestamp_seconds`, `redkern_scheduler_last_fire_timestamp_seconds`, `redkern_scheduler_paused`, `redkern_scheduler_runs_active` | node, schedule |
 | `redkern_scheduler_run_timeouts_total` | node, schedule |
+| `redkern_scheduler_durable_pending` | node (scheduled plus processing, reported by each pod) |
 | `redkern_scheduler_coordination_errors_total` | node, code |
 | `redkern_scheduler_gate_messages_total` | node, decision |
 
@@ -139,6 +157,7 @@ Ready rules are in [observability/prometheus-rules.yaml](observability/prometheu
 - more than one `fired` across pods for one planned run (duplicate in the cluster);
 - growth of `run_timeouts_total` (a run did not reach the done node);
 - growth of `coordination_errors_total` (Redis).
+- durable backlog above 10,000 for 5 minutes (adjust to your capacity).
 
 ## Migration
 
@@ -162,7 +181,7 @@ npm run build            # resources/scheduler-core.js from lib/core (the editor
 npm test                 # unit tests
 npm run test:integration # Node-RED runtime and Redis (needs Redis on 127.0.0.1:6379)
 SCH_SOAK_S=1000 npm run test:integration   # the full 1000 s soak of the acceptance criteria
-npm run test:coverage    # 100 % lines, branches and functions of lib/, nodes/ and plugins/ (needs Redis)
+npm run test:coverage    # 100 % lines, branches and functions of lib/, nodes/ and plugins/ (needs Redis; timing acceptance runs in test:integration)
 npm run test:browser     # Node vs browser parity of 66 fixtures (needs Playwright Chromium)
 npm run check:editor && npm run verify:requirements && npm run check:pack
 ```

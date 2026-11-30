@@ -14,6 +14,7 @@ const { createConfigRuntime } = require('../../lib/runtime/config-runtime.js');
 const { quietLog, SETTINGS, redisAvailable } = require('../support/harness.js');
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'nrs-store-'));
+const REDIS = { host: '127.0.0.1', port: Number(process.env.REDIS_PORT || 6379) };
 
 test('processAlive: invalid pids, running, missing and foreign processes', () => {
   assert.equal(processAlive(0), false);
@@ -170,16 +171,16 @@ test('config runtime against Redis: cluster mode, TLS and a failing connect do n
   await cl.redis();
   cl.force();
   await cl.close();
-  if (!(await redisAvailable())) { t.skip('Redis is not available'); return; }
-  const ok = createConfigRuntime({ ...base, id: 'ok000000', redis: { mode: 'standalone', host: '127.0.0.1', port: 6379 } });
+  if (!(await redisAvailable(REDIS))) { t.skip('Redis is not available'); return; }
+  const ok = createConfigRuntime({ ...base, id: 'ok000000', redis: { mode: 'standalone', ...REDIS } });
   assert.equal((await ok.redis()).kind, 'redis');
   assert.ok(ok.redisClient);
   await ok.close();
 });
 
 test('Redis store: expired pause, empty values, node scope, malformed dynamic entries, GC of untouched keys', async (t) => {
-  if (!(await redisAvailable())) { t.skip('Redis is not available'); return; }
-  const client = new Redis({ host: '127.0.0.1', port: 6379 });
+  if (!(await redisAvailable(REDIS))) { t.skip('Redis is not available'); return; }
+  const client = new Redis(REDIS);
   const handle = { client, connect: async () => {} };
   const logs = [];
   const ns = `st${Date.now()}`;

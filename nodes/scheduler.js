@@ -18,6 +18,7 @@ const CONTENT_TYPE = 'text/plain; version=0.0.4';
 const PARAMS = Object.freeze({
   tz: { type: 'str', default: '' },
   namespace: { type: 'str', default: '' },
+  role: { type: 'str', default: '' },
   minIntervalS: { type: 'int', default: 1, min: 1 },
   clusterMinIntervalS: { type: 'int', default: 10, min: 1 },
   maxDynamicPerNode: { type: 'int', default: 50, min: 0, max: 10000 },
@@ -146,6 +147,7 @@ module.exports = function registerScheduler(RED) {
       redkernSchedulerConfigEnabled: { value: true, exportable: true },
       redkernSchedulerConfigTz: { value: '', exportable: true },
       redkernSchedulerConfigNamespace: { value: '', exportable: true },
+      redkernSchedulerConfigRole: { value: '', exportable: true },
       redkernSchedulerConfigMinIntervalS: { value: 1, exportable: true },
       redkernSchedulerConfigClusterMinIntervalS: { value: 10, exportable: true },
       redkernSchedulerConfigMaxDynamicPerNode: { value: 50, exportable: true },
@@ -180,6 +182,8 @@ module.exports = function registerScheduler(RED) {
       commandsOutput: Boolean(n.commandsOutput),
       outputCount: mainOutputs + (n.commandsOutput ? 1 : 0),
       coordination: n.coordination === 'cluster' ? 'cluster' : 'none',
+      durable: n.durable === true,
+      visibilityS: n.visibilityS === undefined ? 300 : Number(n.visibilityS),
       overlap: {
         policy: ['allow', 'skip', 'queue'].includes(overlap.policy) ? overlap.policy : 'allow',
         scope: overlap.scope === 'node' ? 'node' : 'schedule',
@@ -252,7 +256,7 @@ module.exports = function registerScheduler(RED) {
     k.onClose(async ({ removed } = {}) => {
       if (engine) {
         hub.unregister(node.id, engine);
-        await engine.close();
+        await engine.close({ removed });
       }
       if (removed) registry.removeNode(config.name || node.id);
     });
@@ -294,11 +298,16 @@ module.exports = function registerScheduler(RED) {
           k.log.warn('The scheduler of this run is not on this instance', { key: 'SCHEDULER_UNKNOWN_SCHEDULE' });
         } else {
           try {
-            const r = await engine.releaseByDone({ runId, scheduleId: meta.schedule ? meta.schedule.id : null, outcome });
+            const r = await engine.releaseByDone({ runId, scheduleId: meta.schedule ? meta.schedule.id : null, outcome, delivery: meta.delivery });
             result = { runId, durationMs: r.durationMs, outcome, released: r.released };
+            if (r.acked !== undefined) result.acked = r.acked;
             if (r.released) {
               const zone = meta.tz || 'UTC';
               k.status('ok', `released ${fmt.hhmm(Date.now(), zone)} ${r.durationMs !== null ? fmt.duration(r.durationMs) : ''}`.trim());
+            } else if (r.acked) {
+              k.status('ok', 'acknowledged');
+            } else if (r.acked === false) {
+              k.status('idle', 'delivery not held');
             } else {
               k.status('idle', 'lease not held');
             }

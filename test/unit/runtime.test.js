@@ -8,7 +8,7 @@ const path = require('node:path');
 const { createLocalStore, createFileAdapter, createMemoryAdapter } = require('../../lib/runtime/local-store.js');
 const { createRegistry } = require('../../lib/runtime/metrics.js');
 const { parseCommand } = require('../../lib/runtime/commands.js');
-const { createTimer } = require('../../lib/runtime/timer.js');
+const { createTimer, createLongTimeout, MAX_TIMEOUT_MS } = require('../../lib/runtime/timer.js');
 const { quietLog } = require('../support/harness.js');
 
 test('SCH-RT-12 file state survives a restart; SCH-RT-13 a second live process does not write', async () => {
@@ -90,4 +90,58 @@ test('SCH-RT-3 timer splits long waits and reports clock drift', () => {
   t = 3600000 + 5000; // the clock jumped forward by 5 s
   scheduled[0].fn();
   assert.ok(scheduled.includes('drift:5000'));
+});
+
+test('long timeout splits delays beyond Node.js timer limit and can be cancelled', () => {
+  let now = 0;
+  const scheduled = [];
+  const cleared = [];
+  let fired = 0;
+  const task = createLongTimeout(() => { fired += 1; }, MAX_TIMEOUT_MS * 2 + 20, {
+    now: () => now,
+    setTimer: (fn, ms) => {
+      const handle = { fn, ms, unref() {} };
+      scheduled.push(handle);
+      return handle;
+    },
+    clearTimer: (handle) => cleared.push(handle)
+  });
+
+  assert.equal(scheduled[0].ms, MAX_TIMEOUT_MS);
+  now = MAX_TIMEOUT_MS;
+  scheduled[0].fn();
+  assert.equal(scheduled[1].ms, MAX_TIMEOUT_MS);
+  now += MAX_TIMEOUT_MS;
+  scheduled[1].fn();
+  assert.equal(scheduled[2].ms, 20);
+  now += 20;
+  scheduled[2].fn();
+  assert.equal(fired, 1);
+
+  const cancelled = createLongTimeout(() => { fired += 1; }, MAX_TIMEOUT_MS * 2, {
+    now: () => now,
+    setTimer: (fn, ms) => {
+      const handle = { fn, ms, unref() {} };
+      scheduled.push(handle);
+      return handle;
+    },
+    clearTimer: (handle) => cleared.push(handle)
+  });
+  const current = scheduled.at(-1);
+  cancelled.cancel();
+  current.fn();
+  assert.deepEqual(cleared, [current]);
+  assert.equal(fired, 1);
+
+  const immediate = [];
+  createLongTimeout(() => { fired += 1; }, 0, {
+    setTimer: (fn, ms) => {
+      immediate.push({ fn, ms, unref() {} });
+      return immediate.at(-1);
+    },
+    clearTimer() {}
+  });
+  assert.equal(immediate[0].ms, 0);
+  immediate[0].fn();
+  assert.equal(fired, 2);
 });

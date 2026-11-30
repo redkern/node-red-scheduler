@@ -505,6 +505,12 @@
       "evidence": "test/unit/core-misc.test.js#time gate windows"
     },
     {
+      "id": "SCH-RT-21",
+      "stage": "rc.1",
+      "method": "test",
+      "evidence": "test/integration/durable-processes.test.js#durable Redis Cluster: 3 Node-RED processes"
+    },
+    {
       "id": "SCH-MSG-1",
       "stage": "alpha.1",
       "method": "test",

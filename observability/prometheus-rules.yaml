@@ -31,3 +31,9 @@ spec:
           labels: { severity: warning }
           annotations:
             summary: "Scheduler Redis coordination errors on {{ $labels.node }} ({{ $labels.code }})"
+        - alert: RedkernSchedulerDurableBacklog
+          expr: max by (node) (redkern_scheduler_durable_pending) > 10000
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "Durable deliveries for {{ $labels.node }} exceed 10000"

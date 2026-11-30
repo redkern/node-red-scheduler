@@ -143,6 +143,17 @@ test('engine coverage', async (t) => {
     assert.equal((await e.engine.releaseByDone({ runId: 'zzz', scheduleId: 'hour01', outcome: 'error' })).durationMs, null);
   });
 
+  await t.test('status orders multiple active runs by start time', async () => {
+    const e = await start(pod(), {
+      overlap: { policy: 'skip', scope: 'schedule', maxRunS: 60 },
+      schedules: [hourly(), hourly({ id: 'hour02', name: 'hourly2' })]
+    });
+    await e.engine.fire(e.engine.entries.get('hour01'), { scheduledFor: Date.now(), trigger: 'schedule' });
+    await e.engine.fire(e.engine.entries.get('hour02'), { scheduledFor: Date.now(), trigger: 'schedule' });
+    e.engine.updateStatus();
+    assert.match(last(e).text, /^running /);
+  });
+
   await t.test('output building: custom props, defaults, invalid values, msg.redkern conflicts', async () => {
     const p = pod();
     const e = await start(p, { name: '', props: [{ p: 'payload', v: 'x', vt: 'str' }, { p: 'topic', vt: undefined }, { p: 'other', v: '5' }, { p: 'n', v: '7', vt: 'num' }], schedules: [hourly()] }, { node: { id: 'nz' } });
@@ -246,6 +257,21 @@ test('engine coverage', async (t) => {
     assert.ok(e.sent.length >= 1);
     assert.ok(d.sent.length >= 1);
     p.cfg.force();
+  });
+
+  await t.test('coordination errors without a code use fallback metric and log labels', async () => {
+    const p = pod({ redis: REDIS, namespace: `cov-error${Date.now()}` });
+    const open = p.cfg.store.bind(p.cfg);
+    p.cfg.store = async (...args) => {
+      const store = await open(...args);
+      store.fire = async () => { throw new Error('injected coordination error'); };
+      return store;
+    };
+    const e = await start(p, { coordination: 'cluster', schedules: [hourly()] });
+    const result = await e.engine.fire(e.engine.entries.get('hour01'), { scheduledFor: Date.now(), trigger: 'schedule' });
+    assert.equal(result.outcome, 'skipped_error');
+    assert.match(p.registry.render(), /coordination_errors_total\{node="sched",code="REDIS_ERROR"\} 1/);
+    assert.ok(p.logs.some((entry) => entry.key === 'COORDINATION_FAILED'));
   });
 
   await t.test('store write failures, pause deadlines, listener and tick errors are contained', async () => {
