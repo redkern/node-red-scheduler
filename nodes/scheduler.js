@@ -11,8 +11,6 @@ const { createHub } = require('../lib/runtime/hub.js');
 const { createConfigRuntime, NAMESPACE_RE } = require('../lib/runtime/config-runtime.js');
 const { createEngine } = require('../lib/runtime/engine.js');
 const { parseCommand, execute } = require('../lib/runtime/commands.js');
-const { createLimiter } = require('../lib/runtime/limit-node.js');
-const { createMeter } = require('../lib/runtime/meter-node.js');
 const { createFormat } = require('../lib/runtime/format.js');
 
 const DOMAIN = 'scheduler';
@@ -27,9 +25,7 @@ const PARAMS = Object.freeze({
   clockDriftMs: { type: 'int', default: 2000, min: 100 },
   fireKeyTtlS: { type: 'int', default: 600, min: 60 },
   stateGcHours: { type: 'int', default: 24, min: 1 },
-  stateDir: { type: 'str', default: '' },
-  limitMaxQueue: { type: 'int', default: 10000, min: 1 },
-  meterMaxKeys: { type: 'int', default: 10000, min: 1 }
+  stateDir: { type: 'str', default: '' }
 });
 const EVENT_GROUPS = Object.freeze({
   changes: ['schedule.added', 'schedule.removed', 'schedule.paused', 'schedule.resumed'],
@@ -69,7 +65,7 @@ module.exports = function registerScheduler(RED) {
   function defaultConfig() {
     if (!defaultRuntime) {
       defaultRuntime = createConfigRuntime({
-        id: null, timezone: '', namespace: settings.namespace, calendar: [], windows: [], limits: [],
+        id: null, timezone: '', namespace: settings.namespace, calendar: [], windows: [],
         state: { kind: 'file' }, redis: null, settings, instanceId: kit.instanceId(), ioredis: Redis, log, userDir: userDir()
       });
     }
@@ -89,8 +85,6 @@ module.exports = function registerScheduler(RED) {
     clusterMinIntervalS: settings.clusterMinIntervalS,
     defaultMaxRunS: settings.defaultMaxRunS,
     maxDynamicPerNode: settings.maxDynamicPerNode,
-    limitMaxQueue: settings.limitMaxQueue,
-    meterMaxKeys: settings.meterMaxKeys,
     enabled: rk.enabled
   };
 
@@ -123,7 +117,6 @@ module.exports = function registerScheduler(RED) {
       namespace,
       calendar: Array.isArray(n.calendar) ? n.calendar : [],
       windows: Array.isArray(n.windows) ? n.windows : [],
-      limits: Array.isArray(n.limits) ? n.limits : [],
       state: { kind: ['file', 'context', 'memory'].includes(n.stateStore) ? n.stateStore : 'file', contextStore: n.stateContextStore || '' },
       redis: redisMode === 'none' || issues.length ? null : {
         mode: redisMode,
@@ -161,8 +154,6 @@ module.exports = function registerScheduler(RED) {
       redkernSchedulerConfigFireKeyTtlS: { value: 600, exportable: false },
       redkernSchedulerConfigStateGcHours: { value: 24, exportable: false },
       redkernSchedulerConfigStateDir: { value: '', exportable: false },
-      redkernSchedulerConfigLimitMaxQueue: { value: 10000, exportable: true },
-      redkernSchedulerConfigMeterMaxKeys: { value: 10000, exportable: true },
       redkernSchedulerConfigInternalPort: { value: 9554, exportable: false },
       redkernSchedulerConfigMetricsToken: { value: '', exportable: false }
     }
@@ -440,99 +431,6 @@ module.exports = function registerScheduler(RED) {
     k.onClose(() => { clearInterval(statusTimer); unsubscribe(); });
   }
   RED.nodes.registerType('redkern-scheduler-events', EventsNode);
-
-  // ---------------------------------------------------------------------------------------
-  // Rate limit (SCH-UI-32..37, SCH-RT-21..30)
-  // ---------------------------------------------------------------------------------------
-  function LimitNode(n) {
-    RED.nodes.createNode(this, n);
-    const node = this;
-    const k = rk.bind(this);
-    const onLimit = n.onLimit && typeof n.onLimit === 'object' ? n.onLimit : {};
-    const config = {
-      name: n.name || '',
-      limit: n.limit || '',
-      rate: n.rate && typeof n.rate === 'object' ? { value: Number(n.rate.value), per: n.rate.per } : { value: 1, per: 's' },
-      burst: Math.max(1, Number(n.burst) || 1),
-      by: n.by === 'key' ? 'key' : 'all',
-      keyProperty: n.keyProperty || 'topic',
-      coordination: n.coordination === 'none' ? 'none' : 'cluster',
-      onLimit: {
-        policy: onLimit.policy === 'reject' ? 'reject' : 'queue',
-        maxWaitS: Number(onLimit.maxWaitS) >= 0 ? Number(onLimit.maxWaitS) : 60,
-        maxQueue: Number(onLimit.maxQueue) > 0 ? Number(onLimit.maxQueue) : 1000
-      },
-      limitedOutput: n.limitedOutput !== false,
-      onCoordinationError: n.onCoordinationError === 'local' ? 'local' : 'hold',
-      localRate: n.localRate && typeof n.localRate === 'object' && Number(n.localRate.value) > 0 ? { value: Number(n.localRate.value), per: n.localRate.per } : null
-    };
-    const cfg = configFor(n.config);
-    let limiter = null;
-    try {
-      if (!cfg && n.config) throw Object.assign(new Error('Config node not found'), { code: 'SCHEDULER_INVALID' });
-      // configFor() returns the implicit config when no id is set, so cfg is set here.
-      const runtime = cfg;
-      if (config.coordination === 'cluster' && !runtime.cluster) throw Object.assign(new Error('All pods via Redis needs a cluster in the config node'), { code: 'SCHEDULER_INVALID' });
-      if (config.onCoordinationError === 'local' && !config.localRate && config.coordination === 'cluster') throw Object.assign(new Error('Local limit needs a rate'), { code: 'SCHEDULER_INVALID' });
-      limiter = createLimiter({ node, k, hub, cfg: runtime, config, RED, settings });
-      limiter.renderStatus();
-    } catch (error) {
-      k.status('error', 'SCHEDULER_INVALID');
-      k.log.error(error.message, { key: 'SCHEDULER_INVALID' });
-    }
-    if (limiter) k.signal.addEventListener('abort', () => limiter.close(), { once: true });
-    const maxQueue = Math.min(config.onLimit.maxQueue, settings.limitMaxQueue);
-    k.onInput(async (msg, send) => {
-      if (!limiter) throw Object.assign(new Error('Rate limit is invalid'), { code: 'SCHEDULER_INVALID' });
-      await limiter.onMessage(msg, send);
-    }, { concurrency: maxQueue + 1, maxQueue: 0 });
-    k.onClose(() => { if (limiter) limiter.close(); });
-  }
-  RED.nodes.registerType('redkern-scheduler-limit', LimitNode);
-
-  // ---------------------------------------------------------------------------------------
-  // Msg rate (SCH-UI-38..43, SCH-RT-31..38)
-  // ---------------------------------------------------------------------------------------
-  function MeterNode(n) {
-    RED.nodes.createNode(this, n);
-    const node = this;
-    const k = rk.bind(this);
-    const w = n.window && typeof n.window === 'object' ? n.window : { value: 1, unit: 'm' };
-    const config = {
-      name: n.name || '',
-      window: { value: Math.min(60, Math.max(1, Number(w.value) || 1)), unit: ['s', 'm', 'h'].includes(w.unit) ? w.unit : 'm' },
-      reportEveryS: Math.min(3600, Math.max(1, Number(n.reportEveryS) || 1)),
-      by: n.by === 'key' ? 'key' : 'all',
-      keyProperty: n.keyProperty || 'topic',
-      maxKeys: Math.max(1, Number(n.maxKeys) || 1000),
-      keyReport: n.keyReport === 'all' ? 'all' : 'each',
-      onlyOnChange: Boolean(n.onlyOnChange),
-      warmup: ['send', 'extrapolate', 'skip'].includes(n.warmup) ? n.warmup : 'send',
-      coordination: n.coordination === 'none' || n.by === 'key' ? 'none' : 'cluster',
-      onCoordinationError: n.onCoordinationError === 'skip' ? 'skip' : 'local',
-      passThrough: n.passThrough !== false,
-      startPaused: Boolean(n.startPaused)
-    };
-    const cfg = configFor(n.config);
-    let meter = null;
-    try {
-      if (!cfg && n.config) throw Object.assign(new Error('Config node not found'), { code: 'SCHEDULER_INVALID' });
-      const runtime = cfg;
-      if (config.coordination === 'cluster' && !runtime.cluster) throw Object.assign(new Error('All pods via Redis needs a cluster in the config node'), { code: 'SCHEDULER_INVALID' });
-      if (rk.enabled) meter = createMeter({ node, k, hub, cfg: runtime, config, RED, settings, send: (out) => node.send(out) });
-    } catch (error) {
-      k.status('error', 'SCHEDULER_INVALID');
-      k.log.error(error.message, { key: 'SCHEDULER_INVALID' });
-    }
-    k.onInput(async (msg, send) => {
-      if (!meter) throw Object.assign(new Error('Msg rate is invalid'), { code: 'SCHEDULER_INVALID' });
-      if (meter.control(msg)) return;
-      meter.count(msg);
-      if (config.passThrough) send([null, msg]);
-    }, { concurrency: 64, maxQueue: 6400 });
-    k.onClose(() => { if (meter) meter.close(); });
-  }
-  RED.nodes.registerType('redkern-scheduler-meter', MeterNode);
 
   // ---------------------------------------------------------------------------------------
   // Admin routes of the sidebar and the node button (SCH-SB-8, SCH-SB-9, SCH-UI-20)

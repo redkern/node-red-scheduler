@@ -1,9 +1,0 @@
-[
-  { "id": "ex2-in", "type": "inject", "name": "burst of 20", "props": [{ "p": "payload" }], "repeat": "", "crontab": "", "once": false, "onceDelay": 0.1, "topic": "", "payload": "", "payloadType": "date", "x": 130, "y": 80, "wires": [["ex2-split"]] },
-  { "id": "ex2-split", "type": "function", "name": "x20", "func": "for (let i = 0; i < 20; i++) node.send({ payload: i, topic: 'rider-' + (i % 3) });\nreturn null;", "outputs": 1, "x": 290, "y": 80, "wires": [["ex2-meter"]] },
-  { "id": "ex2-meter", "type": "redkern-scheduler-meter", "name": "incoming", "config": "", "window": { "value": 1, "unit": "m" }, "reportEveryS": 5, "by": "all", "keyProperty": "topic", "maxKeys": 1000, "keyReport": "each", "onlyOnChange": true, "warmup": "send", "coordination": "none", "onCoordinationError": "local", "passThrough": true, "startPaused": false, "outputs": 2, "x": 450, "y": 80, "wires": [["ex2-rate"], ["ex2-limit"]] },
-  { "id": "ex2-limit", "type": "redkern-scheduler-limit", "name": "", "config": "", "limit": "", "rate": { "value": 2, "per": "s" }, "burst": 1, "by": "all", "keyProperty": "topic", "coordination": "none", "onLimit": { "policy": "queue", "maxWaitS": 5, "maxQueue": 100 }, "limitedOutput": true, "onCoordinationError": "hold", "localRate": null, "outputs": 2, "x": 640, "y": 100, "wires": [["ex2-sent"], ["ex2-limited"]] },
-  { "id": "ex2-rate", "type": "debug", "name": "rate", "active": true, "tosidebar": true, "console": false, "complete": "payload", "targetType": "msg", "x": 640, "y": 40, "wires": [] },
-  { "id": "ex2-sent", "type": "debug", "name": "sent", "active": true, "tosidebar": true, "console": false, "complete": "payload", "targetType": "msg", "x": 830, "y": 80, "wires": [] },
-  { "id": "ex2-limited", "type": "debug", "name": "limited", "active": true, "tosidebar": true, "console": false, "complete": "redkern.scheduler.limit", "targetType": "msg", "x": 840, "y": 120, "wires": [] }
-]

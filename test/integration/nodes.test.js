@@ -1,7 +1,7 @@
 'use strict';
 
 // Node-RED runtime tests with node-red-node-test-helper: real node registration, send/done,
-// Catch, commands, gate, events, done, rate limit and msg rate without Redis.
+// Catch, commands, gate, events and done without Redis.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -24,7 +24,7 @@ function collect(node, ms) {
   node.on('input', (m) => out.push(m));
   return new Promise((resolve) => setTimeout(() => resolve(out), ms));
 }
-const CFG = { id: 'cfg1', type: 'redkern-scheduler-config', timezone: 'Europe/Kyiv', stateStore: 'memory', redisMode: 'none', calendar: [], windows: [{ id: 'w00001', name: 'business', tz: 'Europe/Kyiv', days: { mon: ['09:00-18:00'] } }], limits: [{ id: 'l00001', name: 'push', rate: { value: 2, per: 's' }, burst: 1 }] };
+const CFG = { id: 'cfg1', type: 'redkern-scheduler-config', timezone: 'Europe/Kyiv', stateStore: 'memory', redisMode: 'none', calendar: [], windows: [{ id: 'w00001', name: 'business', tz: 'Europe/Kyiv', days: { mon: ['09:00-18:00'] } }] };
 const TICK = { id: 'abc123', name: 'tick', enabled: true, mode: 'interval', every: { value: 1, unit: 's' }, align: true, tz: '' };
 
 test('nodes', async (t) => {
@@ -133,38 +133,6 @@ test('nodes', async (t) => {
     assert.deepEqual(got.map((m) => m.topic), ['schedule.paused', 'run.fired']);
     for (const m of got) assert.deepEqual(core.schema.validate(core.schemas.event, m.payload), []);
     assert.equal(got[0].payload.actor, 'ann');
-  });
-
-  await t.test('SCH-UI-34 rate limit without cluster: named limit 2/s, queue and limited output', async () => {
-    await helper.load(scheduler, [CFG,
-      { id: 'l1', type: 'redkern-scheduler-limit', config: 'cfg1', limit: 'push', coordination: 'none', onLimit: { policy: 'queue', maxWaitS: 1, maxQueue: 10 }, limitedOutput: true, wires: [['sent'], ['limited']] },
-      { id: 'sent', type: 'helper' }, { id: 'limited', type: 'helper' }]);
-    const sent = []; const limited = [];
-    helper.getNode('sent').on('input', (m) => sent.push(Date.now()));
-    helper.getNode('limited').on('input', (m) => limited.push(m.redkern.scheduler.limit.reason));
-    for (let i = 0; i < 6; i++) helper.getNode('l1').receive({ payload: i });
-    await new Promise((r) => setTimeout(r, 1700));
-    assert.equal(sent.length, 3, 'slots 0, 500, 1000 ms');
-    assert.deepEqual(limited, ['max-wait', 'max-wait', 'max-wait']);
-  });
-
-  await t.test('SCH-MSG-11 msg rate: reports on output 1, messages on output 2, msg-speed control flags', async () => {
-    await helper.load(scheduler, [
-      { id: 'm1', type: 'redkern-scheduler-meter', name: 'rides', window: { value: 2, unit: 's' }, reportEveryS: 1, coordination: 'none', passThrough: true, wires: [['rate'], ['msgs']] },
-      { id: 'rate', type: 'helper' }, { id: 'msgs', type: 'helper' }]);
-    const reports = []; const msgs = [];
-    helper.getNode('rate').on('input', (m) => reports.push(m));
-    helper.getNode('msgs').on('input', (m) => msgs.push(m));
-    const started = Date.now();
-    while (Date.now() - started < 3300) { helper.getNode('m1').receive({ payload: 1 }); await new Promise((r) => setTimeout(r, 50)); }
-    helper.getNode('m1').receive({ speed_reset: true });
-    await new Promise((r) => setTimeout(r, 1100));
-    assert.ok(msgs.length >= 60, 'messages pass through unchanged');
-    const full = reports.filter((r) => !r.redkern.scheduler.meter.warmup && r.payload > 0);
-    assert.ok(full.length >= 1);
-    assert.ok(Math.abs(full[full.length - 1].payload - 40) <= 4, `20 msg/s over 2 s ~ 40, got ${full[full.length - 1].payload}`);
-    assert.equal(reports[reports.length - 1].payload, 0, 'reset clears the window');
-    assert.equal(reports[0].topic, 'rides');
   });
 
   await t.test('cluster coordination without Redis in the config node is invalid', async () => {

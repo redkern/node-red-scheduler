@@ -2909,14 +2909,7 @@ var RedkernSchedulerCore = (() => {
         SCH_W_NO_DONE_NODE: "No done node for this scheduler: runs end only by timeout",
         SCH_I_CROWDED_MINUTE: "__others__ more schedules start at __time__",
         SCH_E_WINDOW_DAY: "Unknown day __day__",
-        SCH_E_WINDOW_RANGE: 'Range must be HH:MM-HH:MM, got "__value__"',
-        SCH_E_LIMIT_NO_CLUSTER: "All pods via Redis needs a config node with Redis",
-        SCH_W_LIMIT_MAX_WAIT: "Max wait __maxWait__ s is shorter than the __interval__ interval: most extra messages will be rejected",
-        SCH_I_LIMIT_REDIS_CALLS: "Each message is one Redis call to one shard",
-        SCH_E_METER_NO_CLUSTER: "All pods via Redis needs a config node with Redis",
-        SCH_W_METER_REPORT: "Reports every __every__ s see only the last __window__",
-        SCH_W_METER_KEYS: "Up to __keys__ messages per second on the rate output",
-        SCH_I_METER_POD: "Counts this pod only: with N pods the total is about N times higher"
+        SCH_E_WINDOW_RANGE: 'Range must be HH:MM-HH:MM, got "__value__"'
       });
       var FIXES = Object.freeze({
         value: "__value__",
@@ -2927,11 +2920,7 @@ var RedkernSchedulerCore = (() => {
         chooseTz: "Choose a timezone",
         suffix: "Add suffix",
         addDoneNode: "Add done node",
-        timeline: "Open timeline",
-        thisPod: "This pod only",
-        maxWaitInterval: "Max wait = interval",
-        reportWindow: "Report every = window",
-        allKeys: "One message with all keys"
+        timeline: "Open timeline"
       });
       function format(template, params) {
         let text = template;

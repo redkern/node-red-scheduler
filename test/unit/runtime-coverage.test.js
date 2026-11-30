@@ -1,16 +1,14 @@
 'use strict';
 
-// Small runtime modules: format, GCRA pruning, hub, metrics, timer, commands.
+// Small runtime modules: format, hub, metrics, timer, commands.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createFormat } = require('../../lib/runtime/format.js');
-const { createLocalGcra, intervalMs } = require('../../lib/runtime/gcra.js');
 const { createHub } = require('../../lib/runtime/hub.js');
 const { createRegistry } = require('../../lib/runtime/metrics.js');
 const { createTimer } = require('../../lib/runtime/timer.js');
 const { parseCommand, execute } = require('../../lib/runtime/commands.js');
-const { createRedisMeter } = require('../../lib/runtime/meter.js');
 const { quietLog } = require('../support/harness.js');
 
 test('format: offsets, process zone, relative and durations', () => {
@@ -27,18 +25,6 @@ test('format: offsets, process zone, relative and durations', () => {
   assert.equal(f.duration(3 * 3600000 + 5 * 60000), '3h5m');
   assert.equal(f.duration(5 * 60000), '5m');
   assert.equal(f.duration(5000), '5s');
-});
-
-test('GCRA: invalid rates and pruning of old keys', () => {
-  assert.equal(intervalMs({ value: 0, per: 's' }), null);
-  assert.equal(intervalMs({ value: 1, per: 'x' }), null);
-  assert.equal(intervalMs(null), null);
-  let t = 0;
-  const g = createLocalGcra(() => t);
-  for (let i = 0; i <= 10001; i++) g.reserve(`k${i}`, 1, 1, 0);
-  t = 10;
-  g.reserve('late', 1, 1, 0);
-  assert.equal(g.size(), 1, 'expired keys are dropped once the map is large');
 });
 
 test('hub: publish failures, unregister, subscriptions, audit', async () => {
@@ -139,11 +125,4 @@ test('commands: invalid until, process zone, trigger without runId, pause forS, 
   assert.deepEqual(await run({ command: 'trigger', schedule: 'known' }), { outcome: 'skipped_overlap', runId: null });
   assert.deepEqual(await run({ command: 'status' }), [{ id: 'a', name: 'n' }]);
   assert.deepEqual(await run({ command: 'remove', schedule: 'a', meta: { actor: 'x', source: 'y' } }), { id: 'a' });
-});
-
-test('Redis meter reset deletes the key', async () => {
-  const deleted = [];
-  const m = createRedisMeter({ defineCommand() {}, del: async (k) => deleted.push(k) });
-  await m.reset('k');
-  assert.deepEqual(deleted, ['k']);
 });

@@ -136,8 +136,8 @@ test('config runtime: defaults, state kinds, open failure, cluster errors', asyn
   assert.equal(store.kind, 'file');
   assert.match(store.file, /redkern-scheduler\/default\.json$/);
   await def.close();
-  const viaSettings = createConfigRuntime({ ...base, id: 'cfg.1', settings: { ...SETTINGS, stateDir: tmp() }, state: { kind: 'file' }, limits: [{ id: 'l', name: 'x', rate: { value: 1, per: 's' } }], windows: [{ id: 'w', name: 'w', days: { mon: ['09:00-10:00'] } }] });
-  assert.equal(viaSettings.limits[0].burst, 1);
+  const viaSettings = createConfigRuntime({ ...base, id: 'cfg.1', settings: { ...SETTINGS, stateDir: tmp() }, state: { kind: 'file' }, windows: [{ id: 'w', name: 'w', days: { mon: ['09:00-10:00'] } }] });
+  assert.equal(viaSettings.windows.length, 1);
   assert.match((await viaSettings.localStore()).file, /cfg_1\.json$/);
   await viaSettings.close();
   const noDir = createConfigRuntime({ ...base, settings: { ...SETTINGS } });
@@ -214,10 +214,8 @@ test('Redis store: expired pause, empty values, node scope, malformed dynamic en
 });
 
 
-test('config runtime: a failing local store close does not stop close; default GCRA clock', async () => {
-  const { createLocalGcra } = require('../../lib/runtime/gcra.js');
-  assert.equal(createLocalGcra().reserve('k', 1000, 1, 0).ok, true);
-  const cfg = createConfigRuntime({ id: 'c', timezone: '', namespace: '', calendar: [], windows: [], limits: [], state: { kind: 'memory' }, redis: null, settings: SETTINGS, instanceId: 'p', ioredis: Redis, log: quietLog(), userDir: os.tmpdir() });
+test('config runtime: a failing local store close does not stop close', async () => {
+  const cfg = createConfigRuntime({ id: 'c', timezone: '', namespace: '', calendar: [], windows: [], state: { kind: 'memory' }, redis: null, settings: SETTINGS, instanceId: 'p', ioredis: Redis, log: quietLog(), userDir: os.tmpdir() });
   const store = await cfg.store('none');
   store.close = async () => { throw new Error('close failed'); };
   await cfg.close();

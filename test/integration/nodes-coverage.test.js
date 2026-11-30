@@ -64,7 +64,7 @@ test('nodes coverage', async (t) => {
     await helper.load(palette(), [
       { id: 'c1', type: 'redkern-scheduler-config', redisMode: 'cluster', redisNodes: '{bad' },
       { id: 'c2', type: 'redkern-scheduler-config', redisMode: 'cluster', redisNodes: '[{"host":"h","port":"7000"}]', namespace: '' },
-      { id: 'c3', type: 'redkern-scheduler-config', redisMode: 'cluster', redisNodes: '', namespace: 'ns', timezone: 'Mars/Base', stateStore: 'context', stateContextStore: 'memory', calendar: [{ from: '2026-12-25', to: '2026-12-25' }], windows: [], limits: [] },
+      { id: 'c3', type: 'redkern-scheduler-config', redisMode: 'cluster', redisNodes: '', namespace: 'ns', timezone: 'Mars/Base', stateStore: 'context', stateContextStore: 'memory', calendar: [{ from: '2026-12-25', to: '2026-12-25' }], windows: [] },
       { id: 'c4', type: 'redkern-scheduler-config', redisMode: 'cluster', redisNodes: '[{"host":"127.0.0.1","port":7000}]', namespace: 'ns', redisDb: '1', redisTls: true },
       { id: 'c5', type: 'redkern-scheduler-config', redisMode: 'standalone', redisHost: '127.0.0.1', namespace: 'ns' },
       { id: 's1', type: 'redkern-scheduler', config: 'c1', schedules: [HOURLY], wires: [[]] }
@@ -245,40 +245,6 @@ test('nodes coverage', async (t) => {
     assert.deepEqual(changes.map((m) => m.topic), ['schedule.paused']);
   });
 
-  await t.test('rate limit node: config errors and defaults', async () => {
-    await helper.load(palette(), [MEM, RED_CFG,
-      { id: 'l1', type: 'redkern-scheduler-limit', config: 'missing', wires: [[], []] },
-      { id: 'l2', type: 'redkern-scheduler-limit', wires: [[], []] },
-      { id: 'l3', type: 'redkern-scheduler-limit', config: 'cfgR', onCoordinationError: 'local', wires: [[], []] },
-      { id: 'l4', type: 'redkern-scheduler-limit', config: 'cfgR', onCoordinationError: 'local', localRate: { value: 0, per: 's' }, wires: [[], []] },
-      { id: 'l5', type: 'redkern-scheduler-limit', name: 'ok', config: 'cfgR', rate: { value: 5, per: 's' }, burst: 2, by: 'key', keyProperty: 'k', onLimit: { policy: 'reject', maxWaitS: -1, maxQueue: 0 }, limitedOutput: false, onCoordinationError: 'local', localRate: { value: 1, per: 's' }, wires: [['h1']] },
-      { id: 'l6', type: 'redkern-scheduler-limit', config: 'cfg1', coordination: 'none', wires: [['h1'], []] },
-      { id: 'h1', type: 'helper' }]);
-    const h1 = collect(helper.getNode('h1'));
-    helper.getNode('l1').receive({});
-    helper.getNode('l5').receive({ k: 'a' });
-    helper.getNode('l6').receive({});
-    await sleep(200);
-    assert.equal(h1.length, 2);
-  });
-
-  await t.test('msg rate node: config errors and defaults', async () => {
-    await helper.load(palette(), [MEM, RED_CFG,
-      { id: 'm1', type: 'redkern-scheduler-meter', config: 'missing', wires: [[], []] },
-      { id: 'm2', type: 'redkern-scheduler-meter', wires: [[], []] },
-      { id: 'm3', type: 'redkern-scheduler-meter', name: 'r', config: 'cfgR', window: { value: 99, unit: 'x' }, reportEveryS: 0, by: 'all', maxKeys: 0, keyReport: 'all', onlyOnChange: true, warmup: 'skip', onCoordinationError: 'skip', passThrough: false, startPaused: true, wires: [['h1']] },
-      { id: 'm5', type: 'redkern-scheduler-meter', coordination: 'none', window: { value: 'x', unit: 'h' }, wires: [[], []] },
-      { id: 'm4', type: 'redkern-scheduler-meter', config: 'cfg1', by: 'key', window: { value: 1, unit: 's' }, wires: [['h1'], ['h2']] },
-      { id: 'h1', type: 'helper' }, { id: 'h2', type: 'helper' }]);
-    const h2 = collect(helper.getNode('h2'));
-    helper.getNode('m1').receive({});
-    helper.getNode('m3').receive({ payload: 1 });
-    helper.getNode('m4').receive({ topic: 'a' });
-    helper.getNode('m4').receive({ speed_reset: true });
-    await sleep(100);
-    assert.equal(h2.length, 1);
-  });
-
   await t.test('admin routes: snapshot, actions, connection test, recorded users', async () => {
     settings({ adminAuth: { type: 'credentials', users: [] } });
     const users = [{ username: 'alice' }, { name: 'bob' }, {}];
@@ -348,7 +314,7 @@ test('nodes coverage', async (t) => {
     await helper.unload();
     settings({ redkernSchedulerConfigEnabled: false });
     await helper.load(palette(), [MEM, { id: 's1', type: 'redkern-scheduler', config: 'cfg1', schedules: [HOURLY], wires: [[]] },
-      { id: 'e1', type: 'redkern-scheduler-events', wires: [[]] }, { id: 'm1', type: 'redkern-scheduler-meter', coordination: 'none', wires: [[], []] }]);
+      { id: 'e1', type: 'redkern-scheduler-events', wires: [[]] }]);
     await sleep(50);
   });
 

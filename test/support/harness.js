@@ -1,6 +1,6 @@
 'use strict';
 
-// Test harness: engines, limiters and meters without a Node-RED runtime, so the cluster tests
+// Test harness: engines without a Node-RED runtime, so the cluster tests
 // can run three "pods" with their own instance ids and clocks against one Redis.
 
 const Redis = require('ioredis');
@@ -12,7 +12,7 @@ const { createEngine } = require('../../lib/runtime/engine.js');
 
 const SETTINGS = Object.freeze({
   tz: '', namespace: '', minIntervalS: 1, clusterMinIntervalS: 10, maxDynamicPerNode: 50, defaultMaxRunS: 3600,
-  clockDriftMs: 2000, fireKeyTtlS: 600, stateGcHours: 24, stateDir: '', limitMaxQueue: 10000, meterMaxKeys: 10000
+  clockDriftMs: 2000, fireKeyTtlS: 600, stateGcHours: 24, stateDir: ''
 });
 
 function quietLog(sink) {
@@ -37,14 +37,14 @@ const RED = {
   settings: {}
 };
 
-function createPod({ pod, redis = null, namespace = 'test', state = 'memory', calendar = [], timezone = 'UTC', skewMs = 0, settings = {}, limits = [] }) {
+function createPod({ pod, redis = null, namespace = 'test', state = 'memory', calendar = [], timezone = 'UTC', skewMs = 0, settings = {} }) {
   const registry = createRegistry();
   const metrics = createSchedulerMetrics(registry);
   const logs = [];
   const hub = createHub({ RED, instanceId: pod, metrics, registry, log: quietLog(logs) });
   const merged = { ...SETTINGS, ...settings };
   const cfg = createConfigRuntime({
-    id: `cfg${pod}`.padEnd(8, '0'), timezone, namespace, calendar, windows: [], limits, state: { kind: state },
+    id: `cfg${pod}`.padEnd(8, '0'), timezone, namespace, calendar, windows: [], state: { kind: state },
     redis, settings: merged, instanceId: pod, ioredis: Redis, log: quietLog(logs), userDir: '/tmp'
   });
   const now = () => Date.now() + skewMs;

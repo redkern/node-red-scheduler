@@ -6,8 +6,6 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createLocalStore, createFileAdapter, createMemoryAdapter } = require('../../lib/runtime/local-store.js');
-const { createLocalGcra, intervalMs, keyHash } = require('../../lib/runtime/gcra.js');
-const { createBuffer, geometry } = require('../../lib/runtime/meter.js');
 const { createRegistry } = require('../../lib/runtime/metrics.js');
 const { parseCommand } = require('../../lib/runtime/commands.js');
 const { createTimer } = require('../../lib/runtime/timer.js');
@@ -60,30 +58,6 @@ test('local store: pause with a deadline expires; lease CAS and late release', a
   assert.equal(await store.getLease('n', 's'), null, 'lease expires after max run time');
   assert.equal(await store.wasReleased('n', 's', 'r3'), false);
   await store.close();
-});
-
-test('local GCRA: rate and burst', () => {
-  let now = 0;
-  const g = createLocalGcra(() => now);
-  const T = intervalMs({ value: 10, per: 's' });
-  assert.equal(T, 100);
-  const waits = [];
-  for (let i = 0; i < 5; i++) waits.push(g.reserve('k', T, 1, 1000).waitMs);
-  assert.deepEqual(waits, [0, 100, 200, 300, 400]);
-  assert.equal(g.reserve('k', T, 1, 450).ok, false, 'max wait exceeded');
-  const b = createLocalGcra(() => now);
-  assert.deepEqual([0, 1, 2, 3].map(() => b.reserve('k', T, 3, 1000).waitMs), [0, 0, 0, 100]);
-  assert.equal(keyHash('rider-42').length, 16);
-});
-
-test('meter ring buffer: sum, shift and late timer', () => {
-  assert.deepEqual(geometry({ value: 1, unit: 'm' }), { windowMs: 60000, cellMs: 1000, cells: 60 });
-  assert.deepEqual(geometry({ value: 1, unit: 'h' }), { windowMs: 3600000, cellMs: 6000, cells: 600 });
-  const b = createBuffer(3);
-  b.add(5); b.shift(); b.add(2); b.shift();
-  assert.equal(b.sum, 7);
-  b.shift(5); // late timer: zero cells, the window is empty
-  assert.equal(b.sum, 0);
 });
 
 test('metrics registry renders Prometheus text 0.0.4', () => {

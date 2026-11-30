@@ -15,9 +15,7 @@
     "hours": "hours",
     "fix": "Fix",
     "from": "from",
-    "default": "default",
-    "thisPod": "This pod only",
-    "allPods": "All pods via Redis"
+    "default": "default"
   },
   "scheduler": {
     "paletteLabel": "schedule",
@@ -140,7 +138,6 @@
     "state": "State",
     "calendar": "Calendar",
     "windows": "Windows",
-    "limits": "Limits",
     "redis": "Redis",
     "redisNone": "No cluster",
     "redisStandalone": "Standalone",
@@ -210,63 +207,6 @@
     "allSchedulers": "All schedulers of this instance",
     "noSelection": "No selection: all schedulers of this instance."
   },
-  "limit": {
-    "paletteLabel": "rate limit",
-    "rate": "Rate",
-    "burst": "Burst",
-    "limit": "Limit",
-    "thisNode": "This node",
-    "by": "By",
-    "allMessages": "All messages",
-    "perKey": "Per key",
-    "appliesTo": "Applies to",
-    "overLimit": "When over the limit",
-    "queue": "Queue",
-    "reject": "Reject",
-    "maxWait": "Max wait",
-    "maxQueue": "Max queue",
-    "limitedOutput": "Send rejected to 2nd output",
-    "hold": "Hold",
-    "localLimit": "Local limit",
-    "namedOption": "__name__ (__value__/__per__, burst __burst__)",
-    "perPod": "msg per pod",
-    "localHint": "per pod: with N pods up to N × this rate in total",
-    "preview": {
-      "base": "1 msg every __interval__, bursts of __burst__",
-      "perKey": ", for each msg.__property__",
-      "cluster": ", across all pods",
-      "pod": ", on each pod",
-      "waits": ", waits up to __maxWait__ s",
-      "rejects": ", extra messages are rejected",
-      "shared": ", shared with __count__ more node(s)"
-    }
-  },
-  "meter": {
-    "paletteLabel": "msg rate",
-    "window": "Window",
-    "reportEvery": "Report every",
-    "maxKeys": "Max keys",
-    "keyReport": "Per-key report",
-    "eachKey": "One message per key",
-    "allKeys": "One message with all keys",
-    "onlyOnChange": "Only on change",
-    "startPaused": "Start paused",
-    "warmup": "During warm-up",
-    "warmupSend": "Send as is",
-    "warmupExtrapolate": "Extrapolate",
-    "warmupSkip": "Don't send",
-    "podOnly": "Pod only",
-    "skipReports": "Skip reports",
-    "passThrough": "Pass messages through",
-    "perKeyPod": "Per key always counts on the pod",
-    "preview": {
-      "base": "Every __every__ s: messages in the last __window__",
-      "perKey": " for each msg.__property__, up to __keys__ keys",
-      "pod": " on this pod",
-      "cluster": " across all pods (1 Redis call per pod per second)",
-      "full": "; full value after __window__"
-    }
-  },
   "validation": {
     "SCH_E_TIME_FORMAT": "Time must be HH:MM, got \"__value__\"",
     "SCH_E_FIELD_RANGE": "__what__ must be __min__-__max____unit__, got __value__",
@@ -296,14 +236,7 @@
     "SCH_W_NO_DONE_NODE": "No done node for this scheduler: runs end only by timeout",
     "SCH_I_CROWDED_MINUTE": "__others__ more schedules start at __time__",
     "SCH_E_WINDOW_DAY": "Unknown day __day__",
-    "SCH_E_WINDOW_RANGE": "Range must be HH:MM-HH:MM, got \"__value__\"",
-    "SCH_E_LIMIT_NO_CLUSTER": "All pods via Redis needs a config node with Redis",
-    "SCH_W_LIMIT_MAX_WAIT": "Max wait __maxWait__ s is shorter than the __interval__ interval: most extra messages will be rejected",
-    "SCH_I_LIMIT_REDIS_CALLS": "Each message is one Redis call to one shard",
-    "SCH_E_METER_NO_CLUSTER": "All pods via Redis needs a config node with Redis",
-    "SCH_W_METER_REPORT": "Reports every __every__ s see only the last __window__",
-    "SCH_W_METER_KEYS": "Up to __keys__ messages per second on the rate output",
-    "SCH_I_METER_POD": "Counts this pod only: with N pods the total is about N times higher"
+    "SCH_E_WINDOW_RANGE": "Range must be HH:MM-HH:MM, got \"__value__\""
   },
   "fix": {
     "value": "__value__",
@@ -314,20 +247,13 @@
     "chooseTz": "Choose a timezone",
     "suffix": "Add suffix",
     "addDoneNode": "Add done node",
-    "timeline": "Open timeline",
-    "thisPod": "This pod only",
-    "maxWaitInterval": "Max wait = interval",
-    "reportWindow": "Report every = window",
-    "allKeys": "One message with all keys"
+    "timeline": "Open timeline"
   },
   "ui": {
     "nowAt": "now __time__"
   },
   "units": {
-    "second": "second",
-    "minute": "minute",
     "hour": "hour",
-    "day": "day",
     "sec": "sec",
     "min": "min",
     "s": "s"

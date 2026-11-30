@@ -94,7 +94,7 @@
         list.appendTo(document.body);
     }
 
-    /** Segmented control without free text (SCH-UI-3, SCH-UI-32). */
+    /** Segmented control without free text (SCH-UI-3). */
     function segmented(container, options, value, onChange) {
         const seg = $('<span class="redkern-scheduler-seg" role="radiogroup"></span>').appendTo(container);
         options.forEach(function (o) {
@@ -282,11 +282,7 @@
             stateStore: { value: "file" },
             stateContextStore: { value: "" },
             calendar: { value: [] },
-            windows: { value: [] },
-            limits: { value: [], validate: function (v) {
-                const names = (v || []).map(function (l) { return l.name; });
-                return names.every(function (n, i) { return n && names.indexOf(n) === i; });
-            } }
+            windows: { value: [] }
         },
         credentials: { username: { type: "text" }, password: { type: "password" } },
         label: function () {
@@ -295,7 +291,7 @@
         },
         oneditprepare: function () {
             const node = this;
-            setupTabs("node-config-input-redkern-scheduler-tabs", [["general", t("common.general")], ["cluster", t("config.cluster")], ["state", t("config.state")], ["calendar", t("config.calendar")], ["windows", t("config.windows")], ["limits", t("config.limits")]], "redkern-scheduler-config");
+            setupTabs("node-config-input-redkern-scheduler-tabs", [["general", t("common.general")], ["cluster", t("config.cluster")], ["state", t("config.state")], ["calendar", t("config.calendar")], ["windows", t("config.windows")]], "redkern-scheduler-config");
             E.tzField($("#node-config-input-timezone-holder"), node.timezone, (E.editorSettings().defaultTz || E.browserTz()) + ", " + t("common.default"), function (v) { $("#node-config-input-timezone").val(v); });
             function redisVisibility() {
                 const mode = $("#node-config-input-redisMode").val();
@@ -364,22 +360,6 @@
             (node.windows || []).forEach(function (w) { win.editableList("addItem", w); });
             this._redkernGrids = grids;
 
-            // Named rate limits, the same as in the rate limit node.
-            const lim = $("#node-config-input-limits-list").css("min-height", "120px").editableList({
-                addItem: function (row, i, data) {
-                    const l = { id: data.id || E.core.model.makeId(), name: data.name || "limit-" + (i + 1), rate: data.rate || { value: 10, per: "s" }, burst: data.burst || 1 };
-                    row.data("limit", l);
-                    const r = $('<div class="redkern-scheduler-row"></div>').appendTo(row);
-                    $('<input type="text">').attr("placeholder", t("common.name")).css("width", "140px").val(l.name).appendTo(r).on("change", function () { l.name = $(this).val().trim(); });
-                    E.stepper(r, l.rate.value, 1, 1000000, function (v) { l.rate.value = v; });
-                    $("<span>/</span>").appendTo(r);
-                    E.segmented(r, [{ value: "s", label: t("units.second") }, { value: "m", label: t("units.minute") }, { value: "h", label: t("units.hour") }, { value: "d", label: t("units.day") }], l.rate.per, function (v) { l.rate.per = v; });
-                    $("<span></span>").text(t("limit.burst")).appendTo(r);
-                    E.stepper(r, l.burst, 1, 100000, function (v) { l.burst = v; }, "60px");
-                },
-                removable: true, height: 220
-            });
-            (node.limits || []).forEach(function (l) { lim.editableList("addItem", l); });
         },
         oneditsave: function () {
             const node = this;
@@ -394,10 +374,6 @@
             node.windows = $("#node-config-input-windows-list").editableList("items").toArray().map(function (row) {
                 const w = $(row).data("window");
                 return { id: w.id, name: w.name, tz: w.tz, days: E.core.window.normalizeWindow(w).days };
-            });
-            node.limits = $("#node-config-input-limits-list").editableList("items").toArray().map(function (row) {
-                const l = $(row).data("limit");
-                return { id: l.id, name: l.name, rate: { value: l.rate.value, per: l.rate.per }, burst: l.burst };
             });
             (this._redkernGrids || []).forEach(function (g) { g.destroy(); });
         },
@@ -438,12 +414,11 @@
             <div class="form-row"><textarea id="redkern-scheduler-csv" rows="3" style="width:100%" placeholder="2026-12-25,Christmas&#10;2027-01-01..2027-01-02,New Year"></textarea><button type="button" class="red-ui-button red-ui-button-small" id="redkern-scheduler-csv-apply"><span data-i18n="config.pasteCsv"></span></button></div>
         </div>
         <div id="redkern-scheduler-config-windows-body" class="redkern-scheduler-config-tab" style="display:none"><div class="form-row"><ol id="node-config-input-windows-list"></ol></div></div>
-        <div id="redkern-scheduler-config-limits-body" class="redkern-scheduler-config-tab" style="display:none"><div class="form-row"><ol id="node-config-input-limits-list"></ol></div></div>
     </div>
 </script>
 
 <script type="text/html" data-help-name="redkern-scheduler-config">
-    <p>Defaults shared by scheduler, time gate, rate limit and msg rate nodes: timezone, Redis for the cluster, state store, calendar exclusions, named windows and named limits.</p>
+    <p>Defaults shared by scheduler and time gate nodes: timezone, Redis for the cluster, state store, calendar exclusions and named windows.</p>
     <h3>Details</h3>
     <p>Without a config node the scheduler works locally with the timezone from <code>REDKERN_SCHEDULER_TZ</code> or the setting <code>redkernSchedulerConfigTz</code>, otherwise the server timezone.</p>
     <p><b>Namespace</b> prefixes all Redis keys (<code>redkern:scheduler:&lt;namespace&gt;:...</code>) and is required for the cluster, because the Redis is shared by several Node-RED instances. Use <code>${REDKERN_SCHEDULER_NAMESPACE}</code>.</p>
@@ -1365,193 +1340,6 @@
         }
     });
 
-    // ---- rate limit (SCH-UI-32..37)
-    RED.nodes.registerType("redkern-scheduler-limit", {
-        category: E.CATEGORY, color: E.COLOR, paletteLabel: "rate limit",
-        defaults: {
-            name: { value: "" },
-            config: { value: "", type: "redkern-scheduler-config", required: false },
-            limit: { value: "" },
-            rate: { value: { value: 10, per: "s" }, validate: function (v) { return v && Number(v.value) > 0; } },
-            burst: { value: 1, validate: RED.validators.number() },
-            by: { value: "all" },
-            keyProperty: { value: "topic" },
-            coordination: { value: "cluster", validate: function (v) {
-                if (v !== "cluster") return true;
-                const cfg = E.configNode(this.config);
-                return Boolean(cfg && cfg.redisMode && cfg.redisMode !== "none");
-            } },
-            onLimit: { value: { policy: "queue", maxWaitS: 60, maxQueue: 1000 } },
-            limitedOutput: { value: true },
-            onCoordinationError: { value: "hold" },
-            localRate: { value: null, validate: function (v) { return this.onCoordinationError !== "local" || this.coordination !== "cluster" || (v && Number(v.value) > 0); } },
-            outputs: { value: 2 }
-        },
-        inputs: 1, outputs: 2, icon: "redkern-scheduler-limit.svg",
-        outputLabels: function (i) { return i === 0 ? "sent" : "limited"; },
-        labelStyle: function () { return "node_label_italic"; },
-        label: function () {
-            if (this.name) return this.name;
-            if (this.limit) return "limit: " + this.limit;
-            const r = this.rate || {};
-            return (r.value || "?") + " msg/" + ({ s: "s", m: "min", h: "h", d: "day" }[r.per] || "s") + (this.coordination === "none" ? " per pod" : "");
-        },
-        oneditprepare: function () {
-            const node = this;
-            const st = { rate: Object.assign({ value: 10, per: "s" }, node.rate), localRate: Object.assign({ value: 1, per: "s" }, node.localRate || {}),
-                onLimit: Object.assign({ policy: "queue", maxWaitS: 60, maxQueue: 1000 }, node.onLimit), coordination: node.coordination || "cluster", by: node.by || "all" };
-            node._redkernLimit = st;
-            const per = [{ value: "s", label: "second" }, { value: "m", label: "minute" }, { value: "h", label: "hour" }, { value: "d", label: "day" }];
-            E.stepper($("#redkern-scheduler-limit-rate"), st.rate.value, 1, 1000000, function (v) { st.rate.value = v; preview(); });
-            E.segmented($("#redkern-scheduler-limit-rate"), per, st.rate.per, function (v) { st.rate.per = v; preview(); });
-            E.segmented($("#redkern-scheduler-limit-by"), [{ value: "all", label: t("limit.allMessages") }, { value: "key", label: t("limit.perKey") }], st.by, function (v) { st.by = v; vis(); preview(); });
-            E.segmented($("#redkern-scheduler-limit-applies"), [{ value: "cluster", label: t("common.allPods") }, { value: "none", label: t("common.thisPod") }], st.coordination, function (v) { st.coordination = v; vis(); preview(); });
-            E.segmented($("#redkern-scheduler-limit-policy"), [{ value: "queue", label: t("limit.queue") }, { value: "reject", label: t("limit.reject") }], st.onLimit.policy, function (v) { st.onLimit.policy = v; vis(); preview(); });
-            E.stepper($("#redkern-scheduler-limit-maxwait"), st.onLimit.maxWaitS, 0, 86400, function (v) { st.onLimit.maxWaitS = v; preview(); });
-            E.stepper($("#redkern-scheduler-limit-maxqueue"), st.onLimit.maxQueue, 1, E.editorSettings().limitMaxQueue || 10000, function (v) { st.onLimit.maxQueue = v; });
-            E.stepper($("#redkern-scheduler-limit-localrate"), st.localRate.value, 1, 1000000, function (v) { st.localRate.value = v; preview(); });
-            E.segmented($("#redkern-scheduler-limit-localrate"), per, st.localRate.per, function (v) { st.localRate.per = v; preview(); });
-            $("#node-input-keyProperty").typedInput({ default: "msg", types: ["msg"] });
-            function namedOptions() {
-                const cfg = E.configNode($("#node-input-config").val());
-                const sel = $("#node-input-limit").empty();
-                $("<option>").val("").text(t("limit.thisNode")).appendTo(sel);
-                ((cfg && cfg.limits) || []).forEach(function (l) { $("<option>").val(l.name).text(t("limit.namedOption", { name: l.name, value: l.rate.value, per: l.rate.per, burst: l.burst })).appendTo(sel); });
-                sel.val(node.limit || "");
-            }
-            function vis() {
-                $(".redkern-scheduler-limit-own").toggle(!$("#node-input-limit").val());
-                $(".redkern-scheduler-limit-key").toggle(st.by === "key");
-                $(".redkern-scheduler-limit-queue").toggle(st.onLimit.policy === "queue");
-                $(".redkern-scheduler-limit-cluster").toggle(st.coordination === "cluster");
-                $(".redkern-scheduler-limit-local").toggle(st.coordination === "cluster" && $("#node-input-onCoordinationError").val() === "local");
-            }
-            function preview() {
-                const cfg = E.configNode($("#node-input-config").val());
-                const named = $("#node-input-limit").val();
-                const l = named && cfg ? (cfg.limits || []).find(function (x) { return x.name === named; }) : null;
-                const rate = l ? l.rate : st.rate;
-                const burst = l ? l.burst : Number($("#node-input-burst").val()) || 1;
-                const T = { s: 1000, m: 60000, h: 3600000, d: 86400000 }[rate.per] / rate.value;
-                const interval = T >= 60000 ? Math.round(T / 60000) + " min" : T >= 1000 ? Math.round(T / 100) / 10 + " s" : Math.round(T) + " ms";
-                let text = t("limit.preview.base", { interval: interval, burst: burst });
-                if (st.by === "key") text += t("limit.preview.perKey", { property: $("#node-input-keyProperty").typedInput("value") || "topic" });
-                text += t(st.coordination === "cluster" ? "limit.preview.cluster" : "limit.preview.pod");
-                text += st.onLimit.policy === "queue" ? t("limit.preview.waits", { maxWait: st.onLimit.maxWaitS }) : t("limit.preview.rejects");
-                if (l) {
-                    let users = 0;
-                    RED.nodes.eachNode(function (n) { if (n.type === "redkern-scheduler-limit" && n.id !== node.id && n.limit === named && n.config === cfg.id) users++; });
-                    if (users) text += t("limit.preview.shared", { count: users });
-                }
-                $("#redkern-scheduler-limit-preview").text(text);
-                const issues = [];
-                if (st.coordination === "cluster" && !(cfg && cfg.redisMode && cfg.redisMode !== "none")) issues.push({ level: "error", code: "SCH_E_LIMIT_NO_CLUSTER", key: "SCH_E_LIMIT_NO_CLUSTER", params: {}, fix: { key: "thisPod", params: {}, patch: { coordination: "none" } } });
-                if (st.onLimit.policy === "queue" && st.onLimit.maxWaitS * 1000 < T) issues.push({ level: "warning", code: "SCH_W_LIMIT_MAX_WAIT", key: "SCH_W_LIMIT_MAX_WAIT", params: { maxWait: st.onLimit.maxWaitS, interval: interval }, fix: { key: "maxWaitInterval", params: {}, patch: { maxWaitS: Math.ceil(T / 1000) } } });
-                if (1000 / T > 1000) issues.push({ level: "info", code: "SCH_I_LIMIT_REDIS_CALLS", key: "SCH_I_LIMIT_REDIS_CALLS", params: {} });
-                E.renderIssues($("#redkern-scheduler-limit-issues"), issues, function (fix) {
-                    if (fix.patch.coordination) { st.coordination = fix.patch.coordination; $("#redkern-scheduler-limit-applies button[data-value='none']").trigger("click"); }
-                    if (fix.patch.maxWaitS) { st.onLimit.maxWaitS = fix.patch.maxWaitS; $("#redkern-scheduler-limit-maxwait input").val(fix.patch.maxWaitS); preview(); }
-                });
-            }
-            $("#node-input-config").on("change", function () { namedOptions(); vis(); preview(); });
-            $("#node-input-limit, #node-input-burst, #node-input-onCoordinationError").on("change input", function () { vis(); preview(); });
-            namedOptions(); vis(); preview();
-        },
-        oneditsave: function () {
-            const st = this._redkernLimit;
-            this.rate = { value: st.rate.value, per: st.rate.per };
-            this.by = st.by;
-            this.coordination = st.coordination;
-            this.onLimit = { policy: st.onLimit.policy, maxWaitS: st.onLimit.maxWaitS, maxQueue: st.onLimit.maxQueue };
-            this.localRate = $("#node-input-onCoordinationError").val() === "local" ? { value: st.localRate.value, per: st.localRate.per } : null;
-            this.outputs = $("#node-input-limitedOutput").prop("checked") ? 2 : 1;
-        }
-    });
-
-    // ---- msg rate (SCH-UI-38..43)
-    RED.nodes.registerType("redkern-scheduler-meter", {
-        category: E.CATEGORY, color: E.COLOR, paletteLabel: "msg rate",
-        defaults: {
-            name: { value: "" },
-            config: { value: "", type: "redkern-scheduler-config", required: false },
-            window: { value: { value: 1, unit: "m" } },
-            reportEveryS: { value: 1, validate: RED.validators.number() },
-            by: { value: "all" },
-            keyProperty: { value: "topic" },
-            maxKeys: { value: 1000 },
-            keyReport: { value: "each" },
-            onlyOnChange: { value: false },
-            warmup: { value: "send" },
-            coordination: { value: "cluster", validate: function (v) {
-                if (v !== "cluster" || this.by === "key") return true;
-                const cfg = E.configNode(this.config);
-                return Boolean(cfg && cfg.redisMode && cfg.redisMode !== "none");
-            } },
-            onCoordinationError: { value: "local" },
-            passThrough: { value: true },
-            startPaused: { value: false },
-            outputs: { value: 2 }
-        },
-        inputs: 1, outputs: 2, icon: "redkern-scheduler-meter.svg",
-        outputLabels: ["rate", "messages"],
-        labelStyle: function () { return "node_label_italic"; },
-        label: function () {
-            if (this.name) return this.name;
-            const w = this.window || { value: 1, unit: "m" };
-            return "msg / " + (w.value === 1 ? "" : w.value + " ") + ({ s: "s", m: "min", h: "h" }[w.unit] || "min");
-        },
-        oneditprepare: function () {
-            const node = this;
-            const st = { window: Object.assign({ value: 1, unit: "m" }, node.window), by: node.by || "all", keyReport: node.keyReport || "each", warmup: node.warmup || "send" };
-            node._redkernMeter = st;
-            E.stepper($("#redkern-scheduler-meter-window"), st.window.value, 1, 60, function (v) { st.window.value = v; preview(); });
-            E.segmented($("#redkern-scheduler-meter-window"), [{ value: "s", label: t("units.second") }, { value: "m", label: t("units.minute") }, { value: "h", label: t("units.hour") }], st.window.unit, function (v) { st.window.unit = v; preview(); });
-            E.segmented($("#redkern-scheduler-meter-by"), [{ value: "all", label: t("limit.allMessages") }, { value: "key", label: t("limit.perKey") }], st.by, function (v) { st.by = v; vis(); preview(); });
-            E.segmented($("#redkern-scheduler-meter-keyreport"), [{ value: "each", label: t("meter.eachKey") }, { value: "all", label: t("meter.allKeys") }], st.keyReport, function (v) { st.keyReport = v; preview(); });
-            E.segmented($("#redkern-scheduler-meter-warmup"), [{ value: "send", label: t("meter.warmupSend") }, { value: "extrapolate", label: t("meter.warmupExtrapolate") }, { value: "skip", label: t("meter.warmupSkip") }], st.warmup, function (v) { st.warmup = v; });
-            $("#node-input-keyProperty").typedInput({ default: "msg", types: ["msg"] });
-            $("#redkern-scheduler-meter-podonly").prop("checked", node.coordination === "none");
-            function vis() {
-                $(".redkern-scheduler-meter-key").toggle(st.by === "key");
-                $("#redkern-scheduler-meter-podonly").prop("disabled", st.by === "key").attr("title", st.by === "key" ? t("meter.perKeyPod") : "");
-                if (st.by === "key") $("#redkern-scheduler-meter-podonly").prop("checked", true);
-                $(".redkern-scheduler-meter-cluster").toggle(!$("#redkern-scheduler-meter-podonly").prop("checked"));
-            }
-            function preview() {
-                const pod = $("#redkern-scheduler-meter-podonly").prop("checked");
-                const every = Number($("#node-input-reportEveryS").val()) || 1;
-                const unit = { s: "s", m: "min", h: "h" }[st.window.unit];
-                const windowS = st.window.value * { s: 1, m: 60, h: 3600 }[st.window.unit];
-                let text = t("meter.preview.base", { every: every, window: st.window.value + " " + unit });
-                text += st.by === "key" ? t("meter.preview.perKey", { property: $("#node-input-keyProperty").typedInput("value") || "topic", keys: $("#node-input-maxKeys").val() || 1000 }) : t(pod ? "meter.preview.pod" : "meter.preview.cluster");
-                text += t("meter.preview.full", { window: st.window.value + " " + unit });
-                $("#redkern-scheduler-meter-preview").text(text);
-                const cfg = E.configNode($("#node-input-config").val());
-                const issues = [];
-                if (!pod && st.by !== "key" && !(cfg && cfg.redisMode && cfg.redisMode !== "none")) issues.push({ level: "error", code: "SCH_E_METER_NO_CLUSTER", key: "SCH_E_METER_NO_CLUSTER", params: {}, fix: { key: "thisPod", params: {}, patch: { pod: true } } });
-                if (every > windowS) issues.push({ level: "warning", code: "SCH_W_METER_REPORT", key: "SCH_W_METER_REPORT", params: { every: every, window: st.window.value + " " + unit }, fix: { key: "reportWindow", params: {}, patch: { every: windowS } } });
-                if (st.by === "key" && st.keyReport === "each" && every === 1 && Number($("#node-input-maxKeys").val()) > 100) issues.push({ level: "warning", code: "SCH_W_METER_KEYS", key: "SCH_W_METER_KEYS", params: { keys: $("#node-input-maxKeys").val() }, fix: { key: "allKeys", params: {}, patch: { keyReport: "all" } } });
-                if (pod || st.by === "key") issues.push({ level: "info", code: "SCH_I_METER_POD", key: "SCH_I_METER_POD", params: {} });
-                E.renderIssues($("#redkern-scheduler-meter-issues"), issues, function (fix) {
-                    if (fix.patch.pod) { $("#redkern-scheduler-meter-podonly").prop("checked", true); vis(); }
-                    if (fix.patch.every) $("#node-input-reportEveryS").val(Math.min(3600, fix.patch.every));
-                    if (fix.patch.keyReport) $("#redkern-scheduler-meter-keyreport button[data-value='all']").trigger("click");
-                    preview();
-                });
-            }
-            $("#redkern-scheduler-meter-podonly, #node-input-reportEveryS, #node-input-maxKeys, #node-input-config").on("change input", function () { vis(); preview(); });
-            vis(); preview();
-        },
-        oneditsave: function () {
-            const st = this._redkernMeter;
-            this.window = { value: st.window.value, unit: st.window.unit };
-            this.by = st.by;
-            this.keyReport = st.keyReport;
-            this.warmup = st.warmup;
-            this.coordination = $("#redkern-scheduler-meter-podonly").prop("checked") || st.by === "key" ? "none" : "cluster";
-            this.outputs = $("#node-input-passThrough").prop("checked") ? 2 : 1;
-        }
-    });
 })();
 </script>
 
@@ -1613,66 +1401,4 @@
     </dl>
     <h3>Details</h3>
     <p>Each pod emits only its own events, so events nodes of all pods together give the full log without duplicates. Runs are off by default because they can be many.</p>
-</script>
-
-<script type="text/html" data-template-name="redkern-scheduler-limit">
-    <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> <span data-i18n="common.name"></span></label><input type="text" id="node-input-name"></div>
-    <div class="form-row"><label for="node-input-config"><i class="fa fa-cog"></i> <span data-i18n="common.config"></span></label><input type="text" id="node-input-config"></div>
-    <div class="form-row"><label for="node-input-limit"><span data-i18n="limit.limit"></span></label><select id="node-input-limit"></select></div>
-    <div class="form-row redkern-scheduler-limit-own redkern-scheduler-row"><label><span data-i18n="limit.rate"></span></label><span id="redkern-scheduler-limit-rate"></span></div>
-    <div class="form-row redkern-scheduler-limit-own"><label for="node-input-burst"><span data-i18n="limit.burst"></span></label><input type="number" id="node-input-burst" min="1" style="width:80px"></div>
-    <div class="form-row redkern-scheduler-row"><label><span data-i18n="limit.by"></span></label><span id="redkern-scheduler-limit-by"></span></div>
-    <div class="form-row redkern-scheduler-limit-key"><label for="node-input-keyProperty"></label><input type="text" id="node-input-keyProperty"></div>
-    <div class="form-row redkern-scheduler-row"><label><span data-i18n="limit.appliesTo"></span></label><span id="redkern-scheduler-limit-applies"></span></div>
-    <div class="form-row redkern-scheduler-row"><label><span data-i18n="limit.overLimit"></span></label><span id="redkern-scheduler-limit-policy"></span></div>
-    <div class="form-row redkern-scheduler-limit-queue redkern-scheduler-row"><label><span data-i18n="limit.maxWait"></span></label><span id="redkern-scheduler-limit-maxwait"></span> <span data-i18n="units.s"></span></div>
-    <div class="form-row redkern-scheduler-limit-queue redkern-scheduler-row"><label><span data-i18n="limit.maxQueue"></span></label><span id="redkern-scheduler-limit-maxqueue"></span> <span data-i18n="limit.perPod"></span></div>
-    <div class="form-row"><label></label><input type="checkbox" id="node-input-limitedOutput" style="width:auto"> <span data-i18n="limit.limitedOutput"></span></div>
-    <div class="form-row redkern-scheduler-limit-cluster"><label for="node-input-onCoordinationError"><span data-i18n="scheduler.redisDown"></span></label><select id="node-input-onCoordinationError"><option value="hold" data-i18n="limit.hold"></option><option value="local" data-i18n="limit.localLimit"></option></select></div>
-    <div class="form-row redkern-scheduler-limit-local redkern-scheduler-row"><label></label><span id="redkern-scheduler-limit-localrate"></span><span class="redkern-scheduler-hint" style="margin:0" data-i18n="limit.localHint"></span></div>
-    <div class="form-row"><i id="redkern-scheduler-limit-preview"></i></div>
-    <div id="redkern-scheduler-limit-issues"></div>
-</script>
-<script type="text/html" data-help-name="redkern-scheduler-limit">
-    <p>Passes messages no faster than a rate shared by all pods through Redis. Replaces core delay in <i>Rate limit</i> mode where the limit must hold for the whole deployment, not for one pod.</p>
-    <h3>Outputs</h3>
-    <ol class="node-ports">
-        <li>sent<dl class="message-properties"><dt>redkern.scheduler.limit <span class="property-type">object</span></dt><dd><code>{ name, waitMs, coordination, keyHash? }</code>. The per-key value appears only as a hash.</dd></dl></li>
-        <li>limited<dl class="message-properties"><dt>redkern.scheduler.limit.reason <span class="property-type">string</span></dt><dd><code>max-wait</code>, <code>queue-full</code>, <code>no-key</code> or <code>redis-unavailable</code>, with <code>rejected: true</code>.</dd></dl></li>
-    </ol>
-    <h3>Details</h3>
-    <p>The algorithm is GCRA in a Lua script: one Redis call per message, one key per limit; time comes from Redis, so pod clocks do not matter. The guarantee is that the limit is not exceeded; queued messages of a pod that restarts are lost and their slots stay used. Messages that must survive a restart should come from Kafka or Redis Streams and be acknowledged after sending.</p>
-    <p><code>msg.reset</code> clears the queue of this pod. Flush and <code>msg.rate</code> are not supported because they would break the shared limit.</p>
-</script>
-
-<script type="text/html" data-template-name="redkern-scheduler-meter">
-    <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> <span data-i18n="common.name"></span></label><input type="text" id="node-input-name"></div>
-    <div class="form-row"><label for="node-input-config"><i class="fa fa-cog"></i> <span data-i18n="common.config"></span></label><input type="text" id="node-input-config"></div>
-    <div class="form-row redkern-scheduler-row"><label><span data-i18n="meter.window"></span></label><span id="redkern-scheduler-meter-window"></span></div>
-    <div class="form-row"><label for="node-input-reportEveryS"><span data-i18n="meter.reportEvery"></span></label><input type="number" id="node-input-reportEveryS" min="1" max="3600" style="width:80px"> <span data-i18n="units.s"></span></div>
-    <div class="form-row redkern-scheduler-row"><label><span data-i18n="limit.by"></span></label><span id="redkern-scheduler-meter-by"></span></div>
-    <div class="form-row redkern-scheduler-meter-key"><label for="node-input-keyProperty"></label><input type="text" id="node-input-keyProperty"></div>
-    <div class="form-row redkern-scheduler-meter-key"><label for="node-input-maxKeys"><span data-i18n="meter.maxKeys"></span></label><input type="number" id="node-input-maxKeys" min="1" style="width:80px"></div>
-    <div class="form-row redkern-scheduler-meter-key redkern-scheduler-row"><label><span data-i18n="meter.keyReport"></span></label><span id="redkern-scheduler-meter-keyreport"></span></div>
-    <div class="form-row"><label><span data-i18n="limit.appliesTo"></span></label><input type="checkbox" id="redkern-scheduler-meter-podonly" style="width:auto"> <span data-i18n="common.thisPod"></span></div>
-    <div class="form-row redkern-scheduler-meter-cluster"><label for="node-input-onCoordinationError"><span data-i18n="scheduler.redisDown"></span></label><select id="node-input-onCoordinationError"><option value="local" data-i18n="meter.podOnly"></option><option value="skip" data-i18n="meter.skipReports"></option></select></div>
-    <div class="form-row redkern-scheduler-row"><label><span data-i18n="meter.warmup"></span></label><span id="redkern-scheduler-meter-warmup"></span></div>
-    <div class="form-row"><label></label><input type="checkbox" id="node-input-onlyOnChange" style="width:auto"> <span data-i18n="meter.onlyOnChange"></span>
-        <input type="checkbox" id="node-input-startPaused" style="width:auto;margin-left:10px"> <span data-i18n="meter.startPaused"></span></div>
-    <div class="form-row"><label></label><input type="checkbox" id="node-input-passThrough" style="width:auto"> <span data-i18n="meter.passThrough"></span></div>
-    <div class="form-row"><i id="redkern-scheduler-meter-preview"></i></div>
-    <div id="redkern-scheduler-meter-issues"></div>
-</script>
-<script type="text/html" data-help-name="redkern-scheduler-meter">
-    <p>Counts messages in a sliding window and sends the number to the flow (alert, branch switch, slowing a source) without delaying the messages. Like node-red-contrib-msg-speed, with the same port order, and optionally counted across all pods.</p>
-    <h3>Inputs</h3>
-    <dl class="message-properties"><dt>redkern.scheduler.meter.command <span class="property-type">string</span></dt><dd><code>reset</code>, <code>pause</code>, <code>resume</code> or <code>report</code>, optional <code>key</code>. Also <code>speed_reset</code>, <code>speed_pause</code>, <code>speed_resume</code> of msg-speed. Control messages are not counted or passed.</dd></dl>
-    <h3>Outputs</h3>
-    <ol class="node-ports">
-        <li>rate<dl class="message-properties"><dt>payload <span class="property-type">number | object</span></dt><dd>Messages in the window; with <i>One message with all keys</i> <code>{ total, keys }</code>.</dd>
-            <dt>redkern.scheduler.meter <span class="property-type">object</span></dt><dd><code>{ name, window, count, perSecond, warmup, extrapolated, scope, coordination, at }</code>.</dd></dl></li>
-        <li>messages<dd>Input messages unchanged.</dd></li>
-    </ol>
-    <h3>Details</h3>
-    <p>For graphs in Grafana use <code>rate(redkern_scheduler_meter_messages_total[1m])</code>; the node is for numbers the flow itself needs. With all pods, one pod sends each report. The measurement does not survive a restart.</p>
 </script>

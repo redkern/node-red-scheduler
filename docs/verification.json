@@ -271,78 +271,6 @@
       "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
     },
     {
-      "id": "SCH-UI-32",
-      "stage": "alpha.2",
-      "method": "review",
-      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
-    },
-    {
-      "id": "SCH-UI-33",
-      "stage": "alpha.2",
-      "method": "review",
-      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
-    },
-    {
-      "id": "SCH-UI-34",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/integration/nodes.test.js#rate limit without cluster"
-    },
-    {
-      "id": "SCH-UI-35",
-      "stage": "alpha.2",
-      "method": "review",
-      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
-    },
-    {
-      "id": "SCH-UI-36",
-      "stage": "alpha.2",
-      "method": "review",
-      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
-    },
-    {
-      "id": "SCH-UI-37",
-      "stage": "alpha.2",
-      "method": "review",
-      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
-    },
-    {
-      "id": "SCH-UI-38",
-      "stage": "alpha.2",
-      "method": "review",
-      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
-    },
-    {
-      "id": "SCH-UI-39",
-      "stage": "alpha.2",
-      "method": "review",
-      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
-    },
-    {
-      "id": "SCH-UI-40",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/integration/nodes.test.js#msg rate: reports on output 1"
-    },
-    {
-      "id": "SCH-UI-41",
-      "stage": "alpha.2",
-      "method": "review",
-      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
-    },
-    {
-      "id": "SCH-UI-42",
-      "stage": "alpha.2",
-      "method": "review",
-      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
-    },
-    {
-      "id": "SCH-UI-43",
-      "stage": "alpha.2",
-      "method": "review",
-      "evidence": "nodes/scheduler.html; test/browser/editor.test.js covers the dialog without errors"
-    },
-    {
       "id": "SCH-SB-1",
       "stage": "beta.1",
       "method": "review",
@@ -455,30 +383,6 @@
       "stage": "alpha.1",
       "method": "review",
       "evidence": "nodes/scheduler.js PARAMS and README settings table"
-    },
-    {
-      "id": "SCH-CFG-10",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/integration/limit-meter.test.js#per key keeps a limit"
-    },
-    {
-      "id": "SCH-CFG-11",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/integration/nodes.test.js#rate limit without cluster"
-    },
-    {
-      "id": "SCH-CFG-12",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/integration/nodes.test.js#msg rate: reports on output 1"
-    },
-    {
-      "id": "SCH-CFG-13",
-      "stage": "alpha.2",
-      "method": "review",
-      "evidence": "lib/runtime/meter-node.js maxKeys cap"
     },
     {
       "id": "SCH-RT-1",
@@ -601,114 +505,6 @@
       "evidence": "test/unit/core-misc.test.js#time gate windows"
     },
     {
-      "id": "SCH-RT-21",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/integration/limit-meter.test.js#3 pods, limit 10 msg/s"
-    },
-    {
-      "id": "SCH-RT-22",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/unit/runtime.test.js#local GCRA"
-    },
-    {
-      "id": "SCH-RT-23",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/integration/limit-meter.test.js#per key keeps a limit"
-    },
-    {
-      "id": "SCH-RT-24",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/integration/limit-meter.test.js#per key keeps a limit"
-    },
-    {
-      "id": "SCH-RT-25",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/integration/nodes.test.js#rate limit without cluster"
-    },
-    {
-      "id": "SCH-RT-26",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/integration/nodes.test.js#rate limit without cluster"
-    },
-    {
-      "id": "SCH-RT-27",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/integration/limit-meter.test.js#Redis down: hold rejects"
-    },
-    {
-      "id": "SCH-RT-28",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/integration/nodes.test.js#rate limit without cluster"
-    },
-    {
-      "id": "SCH-RT-29",
-      "stage": "alpha.2",
-      "method": "review",
-      "evidence": "lib/runtime/limit-node.js close drops the queue"
-    },
-    {
-      "id": "SCH-RT-30",
-      "stage": "alpha.2",
-      "method": "review",
-      "evidence": "lib/runtime/limit-node.js msg.reset"
-    },
-    {
-      "id": "SCH-RT-31",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/unit/meter-accuracy.test.js#window 5 min"
-    },
-    {
-      "id": "SCH-RT-32",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/unit/runtime.test.js#meter ring buffer"
-    },
-    {
-      "id": "SCH-RT-33",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/unit/meter-accuracy.test.js#estimation (Extrapolate)"
-    },
-    {
-      "id": "SCH-RT-34",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/unit/meter-accuracy.test.js#per key: 20 000 keys"
-    },
-    {
-      "id": "SCH-RT-35",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/integration/limit-meter.test.js#3 pods, 90 msg/s"
-    },
-    {
-      "id": "SCH-RT-36",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/integration/limit-meter.test.js#3 pods, 90 msg/s"
-    },
-    {
-      "id": "SCH-RT-37",
-      "stage": "alpha.2",
-      "method": "review",
-      "evidence": "lib/runtime/meter-node.js degraded path"
-    },
-    {
-      "id": "SCH-RT-38",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/integration/nodes.test.js#msg rate: reports on output 1"
-    },
-    {
       "id": "SCH-MSG-1",
       "stage": "alpha.1",
       "method": "test",
@@ -763,18 +559,6 @@
       "evidence": "test/integration/nodes.test.js#events: pause and trigger"
     },
     {
-      "id": "SCH-MSG-10",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/integration/limit-meter.test.js#per key keeps a limit"
-    },
-    {
-      "id": "SCH-MSG-11",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/integration/nodes.test.js#msg rate: reports on output 1"
-    },
-    {
       "id": "SCH-MET-1",
       "stage": "alpha.2",
       "method": "test",
@@ -803,18 +587,6 @@
       "stage": "alpha.1",
       "method": "review",
       "evidence": "kit logger with dedupe keys"
-    },
-    {
-      "id": "SCH-MET-6",
-      "stage": "alpha.2",
-      "method": "test",
-      "evidence": "test/integration/nodes.test.js#rate limit without cluster"
-    },
-    {
-      "id": "SCH-MET-7",
-      "stage": "alpha.2",
-      "method": "review",
-      "evidence": "lib/runtime/meter-node.js metrics"
     },
     {
       "id": "SCH-NFR-1",
@@ -869,18 +641,6 @@
       "stage": "rc.1",
       "method": "test",
       "evidence": "test/integration/nodes.test.js#inject once after delay maps to onStart"
-    },
-    {
-      "id": "SCH-MIG-6",
-      "stage": "rc.1",
-      "method": "review",
-      "evidence": "README.md migration from core delay"
-    },
-    {
-      "id": "SCH-MIG-7",
-      "stage": "rc.1",
-      "method": "review",
-      "evidence": "README.md migration from msg-speed"
     }
   ]
 }

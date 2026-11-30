@@ -7,8 +7,6 @@ Schedules for Node-RED that a junior sets up with the mouse in a minute and cann
 - **Run once per cluster** (opt-in): on an HPA instance with N pods a schedule fires exactly once, through one atomic Redis call, with no leader.
 - **Overlap protection**: a run holds a lease until a `schedule done` node ends it or until its max run time.
 - **Time gate**: pass messages only in allowed hours of the week (quiet hours), with a visual week grid.
-- **Rate limit shared by all pods** (GCRA in Lua on Redis) instead of core delay, whose limit is per pod.
-- **Msg rate**: messages per sliding window for flow logic, per pod or across pods (like node-red-contrib-msg-speed).
 - **Schedules sidebar**: every schedule of the instance, pause, run now, release, active runs and a timeline with busy minutes.
 - Commands in `msg.payload`, events for an audit log, Prometheus metrics, and a manual migration table for core inject.
 
@@ -31,9 +29,7 @@ Requires Node.js 22+ and Node-RED 4.1 or 5.x. Runtime dependencies: `@redkern/no
 | schedule done | `redkern-scheduler-done` | Ends a run by `runId` and releases the overlap lease | input; optional output |
 | time gate | `redkern-scheduler-gate` | Passes messages only in allowed windows of the week | input; `pass` and `block` |
 | schedule events | `redkern-scheduler-events` | Changes, runs and errors as structured events | output |
-| rate limit | `redkern-scheduler-limit` | Rate shared by all pods through Redis | input; `sent` and optional `limited` |
-| msg rate | `redkern-scheduler-meter` | Messages per sliding window | input; `rate` and optional `messages` |
-| config | `redkern-scheduler-config` | Default timezone, Redis, state store, calendar, named windows and limits | - |
+| config | `redkern-scheduler-config` | Default timezone, Redis, state store, calendar, named windows | - |
 
 The config node is optional: without it the scheduler runs locally with the timezone from settings or the environment.
 
@@ -110,8 +106,6 @@ Each parameter resolves from the environment, then `settings.js`, then the defau
 | Fire key TTL | `REDKERN_SCHEDULER_FIRE_KEY_TTL_S` | `redkernSchedulerConfigFireKeyTtlS` | 600 |
 | State GC | `REDKERN_SCHEDULER_STATE_GC_HOURS` | `redkernSchedulerConfigStateGcHours` | 24 |
 | State directory | `REDKERN_SCHEDULER_STATE_DIR` | `redkernSchedulerConfigStateDir` | `<userDir>/redkern-scheduler` |
-| Rate limit queue cap | `REDKERN_SCHEDULER_LIMIT_MAX_QUEUE` | `redkernSchedulerConfigLimitMaxQueue` | 10000 |
-| Msg rate key cap | `REDKERN_SCHEDULER_METER_MAX_KEYS` | `redkernSchedulerConfigMeterMaxKeys` | 10000 |
 | Metrics port | `REDKERN_SCHEDULER_INTERNAL_PORT` | `redkernSchedulerConfigInternalPort` | 9554 |
 | Metrics token | `REDKERN_SCHEDULER_METRICS_TOKEN` | `redkernSchedulerConfigMetricsToken` | - |
 
@@ -134,11 +128,8 @@ With the redkern prometheus palette the metrics appear in its `/metrics`; otherw
 | `redkern_scheduler_run_timeouts_total` | node, schedule |
 | `redkern_scheduler_coordination_errors_total` | node, code |
 | `redkern_scheduler_gate_messages_total` | node, decision |
-| `redkern_scheduler_limit_messages_total` | node, limit, outcome |
-| `redkern_scheduler_limit_wait_seconds`, `redkern_scheduler_limit_queue_size` | node, limit |
-| `redkern_scheduler_meter_messages_total`, `redkern_scheduler_meter_keys`, `redkern_scheduler_meter_overflow_total` | node |
 
-Dynamic schedules use `schedule="dynamic"` so cardinality does not grow with `add`. Per-key values of the rate limit and msg rate never appear in labels or logs.
+Dynamic schedules use `schedule="dynamic"` so cardinality does not grow with `add`.
 
 ### Alerts
 
@@ -147,8 +138,7 @@ Ready rules are in [observability/prometheus-rules.yaml](observability/prometheu
 - next fire in the past for more than 5 min (stuck schedule);
 - more than one `fired` across pods for one planned run (duplicate in the cluster);
 - growth of `run_timeouts_total` (a run did not reach the done node);
-- growth of `coordination_errors_total` (Redis);
-- rate limit: `sent` across pods above the limit, growth of `rejected_*`.
+- growth of `coordination_errors_total` (Redis).
 
 ## Migration
 
@@ -163,10 +153,6 @@ Ready rules are in [observability/prometheus-rules.yaml](observability/prometheu
 | No repeat and no once (button only) | A scheduler without schedules (button and Run once after deploy), or keep the core inject |
 
 For every schedule pick **server timezone** (`tz: "process"`, as inject uses), **Coordination: None** and **Overlap: Allow**. Then wire the outputs the same way and delete the inject.
-
-**From core delay (Rate limit mode).** Replace by hand with `rate limit`: rate and unit as is, *queue intermediate messages* = Queue, *drop intermediate messages* = Reject, *for each msg.topic* = Per key on `msg.topic`. The last one differs: core delay releases only the last message of each topic in turn, the node keeps a separate limit per value. Review such flows.
-
-**From node-red-contrib-msg-speed.** Replace by hand with `msg rate`: frequency and interval = Window, topicDependent = Per key on `msg.topic`, pauseAtStartup = Start paused, estimation = Extrapolate, ignore = Don't send. The port order is the same. The default now counts all pods; tick *This pod only* if the flow expects the number of one pod.
 
 ## Development
 
@@ -185,8 +171,8 @@ npm run check:editor && npm run verify:requirements && npm run check:pack
 
 | Suite | What it proves |
 | --- | --- |
-| `npm test` | Schedule model, DST in Kyiv and Berlin, every check of the dialog, msg rate accuracy (windows 1 s, 5 min, 1 h; extrapolate and skip), state store, GCRA |
-| `npm run test:integration` | Node-RED runtime of all nodes; three Node-RED processes with ±2 s clocks and one killed pod: no duplicates, no gaps, p99 lag under 200 ms; cluster pause, done from another pod, queue, catch-up, Redis down; shared rate limit and msg rate across pods; migration from core inject equals cronosjs |
+| `npm test` | Schedule model, DST in Kyiv and Berlin, every check of the dialog, state store |
+| `npm run test:integration` | Node-RED runtime of all nodes; three Node-RED processes with ±2 s clocks and one killed pod: no duplicates, no gaps, p99 lag under 200 ms; cluster pause, done from another pod, queue, catch-up, Redis down; migration from core inject equals cronosjs |
 | `npm run test:browser` | Node vs browser parity of 66 fixtures; editor E2E: every mode with clicks only, sidebar with 500 schedules under 1 s, keyboard grid, read-only viewer, audit user |
 
 Human gates before each major release are listed in [docs/release-checklist.json](docs/release-checklist.json): the usability test with three junior or middle developers and the light and dark theme check.

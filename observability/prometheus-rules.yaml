@@ -1,4 +1,4 @@
-# Alerts for @redkern/node-red-scheduler (SCH-MET-3, SCH-MET-6). Adjust the thresholds per team.
+# Alerts for @redkern/node-red-scheduler (SCH-MET-3). Adjust the thresholds per team.
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -31,9 +31,3 @@ spec:
           labels: { severity: warning }
           annotations:
             summary: "Scheduler Redis coordination errors on {{ $labels.node }} ({{ $labels.code }})"
-        - alert: RedkernSchedulerLimitRejects
-          expr: sum by (node, limit) (rate(redkern_scheduler_limit_messages_total{outcome=~"rejected_.*"}[5m])) > 0
-          for: 15m
-          labels: { severity: info }
-          annotations:
-            summary: "Rate limit {{ $labels.limit }} rejects messages: input is above the limit"
