@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.0.0-rc.2 - 2026-12-01
+
+Release candidate for validating durable schedule delivery and the current release gates. This is a GitHub pre-release only; nothing is published to npm.
+
 - Added: opt-in at-least-once delivery for cluster schedules, with master/worker roles, token-fenced `schedule done` acknowledgements, backlog metric and alert. Requires kit 1.2 or newer.
 - Removed: the `rate limit` node (`redkern-scheduler-limit`) with named limits of the config node (`limits`), the `limitMaxQueue` setting (`REDKERN_SCHEDULER_LIMIT_MAX_QUEUE`, `redkernSchedulerConfigLimitMaxQueue`), the `redkern_scheduler_limit_*` metrics and their alert.
 - Removed: the `msg rate` node (`redkern-scheduler-meter`), the `meterMaxKeys` setting (`REDKERN_SCHEDULER_METER_MAX_KEYS`, `redkernSchedulerConfigMeterMaxKeys`) and the `redkern_scheduler_meter_*` metrics.
