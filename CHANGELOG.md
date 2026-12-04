@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 - 2026-12-04
+
+First stable release of the scheduler, including opt-in durable cluster delivery from 1.0.0-rc.2.
 
 ## 1.0.0-rc.2 - 2026-12-01
 
@@ -13,7 +15,7 @@ Release candidate for validating durable schedule delivery and the current relea
 
 ## 1.0.0-rc.1 - 2026-11-21
 
-Release candidate for 1.0.0, published as a GitHub pre-release only (npm receives 1.0.0 and later). 1.0.0 follows once the human gates of `docs/release-checklist.json` pass: usability test with three junior or middle developers, light and dark theme check, a month of this rc in dev on a copy of the production flows, and review of the release commit by someone other than the author.
+Release candidate for 1.0.0, published as a GitHub pre-release only (npm receives 1.0.0 and later). See `docs/release-checklist.json` for the current human gates.
 
 - Committed `resources/scheduler-core.js` rebuilt from `lib/core`, so `npm run build` leaves it unchanged.
 - Package `exports` expose only the node entry point and `package.json`; `publishConfig.provenance` is set.

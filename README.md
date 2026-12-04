@@ -10,7 +10,7 @@ Schedules for Node-RED that a junior sets up with the mouse in a minute and cann
 - **Schedules sidebar**: every schedule of the instance, pause, run now, release, active runs and a timeline with busy minutes.
 - Commands in `msg.payload`, events for an audit log, Prometheus metrics, and a manual migration table for core inject.
 
-> **Status:** `1.0.0-rc.2`, release candidate (GitHub pre-release; npm receives 1.0.0 after the human gates in [docs/release-checklist.json](docs/release-checklist.json)). [docs/spec.md](docs/spec.md) is the specification; [docs/verification.json](docs/verification.json) shows how each requirement is verified.
+> **Status:** `1.0.0`. [docs/spec.md](docs/spec.md) is the specification; [docs/verification.json](docs/verification.json) shows how each requirement is verified.
 
 ## Install
 

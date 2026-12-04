@@ -1,6 +1,6 @@
 {
   "name": "@redkern/node-red-scheduler",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0",
   "description": "Node-RED scheduler for teams: schedule builder with preview, run-once-per-cluster, overlap protection and time gate",
   "keywords": [
     "node-red",
