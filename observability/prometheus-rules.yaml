@@ -37,3 +37,8 @@ spec:
           labels: { severity: warning }
           annotations:
             summary: "Durable deliveries for {{ $labels.node }} exceed 10000"
+        - alert: RedkernSchedulerDurableDead
+          expr: sum by (node, schedule, reason) (increase(redkern_scheduler_durable_dead_total[5m])) > 0
+          labels: { severity: warning }
+          annotations:
+            summary: "Durable delivery for {{ $labels.schedule }} of {{ $labels.node }} moved to DLQ ({{ $labels.reason }})"

@@ -8,6 +8,8 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { fork } = require('node:child_process');
 const { redisAvailable } = require('../support/harness.js');
+const Redis = require('ioredis');
+const { createDurableStore } = require('../../lib/runtime/durable-store.js');
 
 const SOAK_S = Number(process.env.SCH_DURABLE_SOAK_S || 30);
 let REDIS_NODES = [];
@@ -59,6 +61,49 @@ async function eventually(fn, timeoutMs, message) {
   throw new Error(message);
 }
 
+test('durable Redis Cluster: revision waiting, recovery and DLQ use one slot', async (t) => {
+  if (REDIS_NODES.length < 3 || !(await redisAvailable(REDIS_NODES[0]))) {
+    t.skip('Set SCH_DURABLE_REDIS_NODES to a reachable Redis Cluster');
+    return;
+  }
+  const client = new Redis.Cluster(REDIS_NODES, { redisOptions: { maxRetriesPerRequest: 1 } });
+  t.after(() => client.disconnect());
+  const namespace = `durable_cluster_${Date.now()}`;
+  const store = createDurableStore({
+    client, namespace, nodeId: 'node1',
+    visibilityMs: 1000, fireKeyTtlMs: 1000, maxHoldMs: 2000
+  });
+  const sid = 'job001';
+  const scheduledFor = Date.now();
+  await store.reconcile([{ sid, revision: 'old' }]);
+  assert.equal(await store.enqueue({ sid, revision: 'new', scheduledFor, pod: 'worker', excluded: false, trigger: 'schedule', dueAt: scheduledFor }), 'waiting_revision');
+  await store.reconcile([{ sid, revision: 'new' }]);
+  await store.processWaiting(sid);
+  const first = (await store.claim(sid, 1))[0];
+  assert.equal(JSON.parse(first.data).revision, 'new');
+  await new Promise((resolve) => setTimeout(resolve, 1100));
+  const retry = (await store.claim(sid, 1))[0];
+  assert.equal(retry.attempts, 2);
+  assert.equal(await store.deadLetter(sid, first.id, first.token, 'max_attempts'), false);
+  assert.equal(await store.deadLetter(sid, retry.id, retry.token, 'max_attempts'), true);
+  assert.deepEqual(await store.stats(sid), { scheduled: 0, ready: 0, processing: 0 });
+
+  const pausedAt = Date.now();
+  assert.equal(await store.enqueue({ sid, revision: 'new', scheduledFor: pausedAt, pod: 'worker', excluded: false, trigger: 'schedule', dueAt: pausedAt }), 'queued');
+  const state = `redkern:scheduler:${namespace}:{node1:${sid}}:state`;
+  await client.hset(state, 'paused', '1');
+  assert.deepEqual(await store.claim(sid, 1, 'new'), []);
+  await client.hdel(state, 'paused');
+  assert.deepEqual(await store.claim(sid, 1, 'old'), []);
+  const resumed = (await store.claim(sid, 1, 'new'))[0];
+  assert.equal(await store.ack(sid, resumed.id, resumed.token), true);
+
+  const heldAt = Date.now();
+  assert.equal(await store.enqueue({ sid, revision: 'future', scheduledFor: heldAt, pod: 'worker', excluded: false, trigger: 'schedule', dueAt: heldAt }), 'waiting_revision');
+  await new Promise((resolve) => setTimeout(resolve, 2100));
+  assert.equal((await store.processWaiting(sid))[0].expired, 1);
+});
+
 test(`durable Redis Cluster: 3 Node-RED processes, ±2 s clocks, active consumer killed during ${SOAK_S} s soak`, {
   timeout: (SOAK_S + 90) * 1000,
 }, async (t) => {
@@ -93,10 +138,11 @@ test(`durable Redis Cluster: 3 Node-RED processes, ±2 s clocks, active consumer
   const startedAt = Date.now();
   await new Promise((resolve) => setTimeout(resolve, (SOAK_S / 2) * 1000));
 
-  const active = [...pods].sort((a, b) => b.runs.length - a.runs.length)[0];
-  assert.ok(active.runs.length > 0, 'at least one process must have handled durable deliveries before failover');
-  active.child.send('hold-next');
-  const held = await eventually(() => active.held, 10000, `${active.name} did not receive a delivery to hold`);
+  assert.ok(pods.some((pod) => pod.runs.length > 0), 'at least one process must have handled durable deliveries before failover');
+  for (const pod of pods) pod.child.send('hold-next');
+  const active = await eventually(() => pods.find((pod) => pod.held), 10000, 'no process received a delivery to hold');
+  const held = active.held;
+  for (const pod of pods) if (pod !== active) pod.child.send('release-holds');
   assert.ok(held.delivery && held.delivery.id && held.delivery.token, 'held message has durable delivery fencing metadata');
   active.child.kill('SIGKILL');
   killedPod = active;

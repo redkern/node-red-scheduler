@@ -3454,10 +3454,19 @@ var RedkernSchedulerCore = (() => {
         type: "object",
         required: ["command"],
         properties: {
-          command: { enum: ["trigger", "pause", "resume", "release", "status", "describe", "add", "remove"] },
+          command: { enum: ["trigger", "pause", "resume", "release", "extend", "status", "describe", "add", "remove"] },
           schedule: { type: "string", minLength: 1, maxLength: 60 },
           until: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d)?$" },
           forS: { type: "integer", minimum: 1, maximum: 31622400 },
+          delivery: {
+            type: "object",
+            required: ["id", "token"],
+            additionalProperties: false,
+            properties: {
+              id: { type: "string", minLength: 1 },
+              token: { type: "string", minLength: 1 }
+            }
+          },
           spec: { type: "object" },
           meta: {
             type: "object",
@@ -3473,6 +3482,7 @@ var RedkernSchedulerCore = (() => {
         allOf: [
           { if: { properties: { command: { enum: ["trigger", "resume", "release", "remove"] } } }, then: { required: ["schedule"] } },
           { if: { properties: { command: { const: "pause" } } }, then: { required: ["schedule"] } },
+          { if: { properties: { command: { const: "extend" } } }, then: { required: ["schedule", "delivery", "forS"] } },
           { if: { properties: { command: { enum: ["describe", "add"] } } }, then: { required: ["spec"] } },
           { if: { properties: { command: { enum: ["add", "remove"] } } }, then: { required: ["meta"], properties: { meta: { required: ["actor", "source"] } } } }
         ]
@@ -3490,7 +3500,7 @@ var RedkernSchedulerCore = (() => {
         type: "object",
         required: ["event", "at", "node", "pod"],
         properties: {
-          event: { enum: ["schedule.added", "schedule.removed", "schedule.paused", "schedule.resumed", "run.fired", "run.manual", "run.skipped", "run.released", "run.timeout", "error"] },
+          event: { enum: ["schedule.added", "schedule.removed", "schedule.paused", "schedule.resumed", "run.fired", "run.manual", "run.skipped", "run.released", "run.timeout", "delivery.dead", "error"] },
           at: { type: "string" },
           node: {
             type: "object",

@@ -8,6 +8,7 @@ This package publishes only from `.github/workflows/release.yml`; do not run `np
 - `1.0.0` and later: the same gates, then npm publish through OIDC with provenance and a GitHub release.
 
 A stable tag is created only after the human gates of [docs/release-checklist.json](docs/release-checklist.json) pass for the exact commit: usability test (3 junior or middle developers, 6 tasks of spec section 11, at most 2 minutes each), light and dark theme check, and review by someone other than the author.
+The stable release check requires each human gate to have `"status": "passed"`. This is not proof of approval of the tagged SHA: record the independent review externally against the final commit, after all checklist and code changes.
 
 ## One-time setup
 

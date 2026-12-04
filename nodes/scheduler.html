@@ -675,6 +675,12 @@
             visibilityS: { value: 300, validate: function (v) {
                 return !this.durable || (Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 604800);
             } },
+            maxAttempts: { value: 5, validate: function (v) {
+                return !this.durable || (Number.isSafeInteger(Number(v)) && Number(v) >= 1);
+            } },
+            maxHoldS: { value: 86400, validate: function (v) {
+                return !this.durable || (Number.isSafeInteger(Number(v)) && Number(v) >= 1 && Number(v) <= Math.floor(Number.MAX_SAFE_INTEGER / 1000));
+            } },
             overlap: { value: { policy: "allow", scope: "schedule", maxRunS: 3600 } },
             misfire: { value: { policy: "skip", graceS: 300 } },
             onStart: { value: { enabled: false, delayS: 0.1 } },
@@ -722,6 +728,9 @@
             let schedules = (node.schedules || []).map(function (s) { return M.normalizeSchedule(JSON.parse(JSON.stringify(s))); });
             const onStart = node.onStart || { enabled: false, delayS: 0.1 };
             node._redkernState = { schedules: schedules, runtime: null };
+            if (node.visibilityS === undefined) $("#node-input-visibilityS").val(300);
+            if (node.maxAttempts === undefined) $("#node-input-maxAttempts").val(5);
+            if (node.maxHoldS === undefined) $("#node-input-maxHoldS").val(86400);
 
             const tabs = RED.tabs.create({ id: "redkern-scheduler-tabs", onchange: function (tab) { $(".redkern-scheduler-tab").hide(); $("#" + tab.id + "-body").show(); } });
             [["general", t("common.general")], ["output", t("common.output")], ["reliability", t("common.reliability")], ["advanced", t("common.advanced")]].forEach(function (x) { tabs.addTab({ id: "redkern-scheduler-tab-" + x[0], label: x[1] }); });
@@ -1150,6 +1159,8 @@
             <div class="form-row"><label></label><input type="checkbox" id="node-input-durable" style="width:auto"> <span data-i18n="scheduler.durable"></span></div>
             <div class="redkern-scheduler-hint" data-i18n="scheduler.durableHint"></div>
             <div class="form-row"><label for="node-input-visibilityS"><span data-i18n="scheduler.visibility"></span></label><input type="number" id="node-input-visibilityS" min="1" max="604800" style="width:90px"> <span data-i18n="units.s"></span></div>
+            <div class="form-row"><label for="node-input-maxAttempts"><span data-i18n="scheduler.maxAttempts"></span></label><input type="number" id="node-input-maxAttempts" min="1" style="width:90px"></div>
+            <div class="form-row"><label for="node-input-maxHoldS"><span data-i18n="scheduler.maxHold"></span></label><input type="number" id="node-input-maxHoldS" min="1" style="width:90px"> <span data-i18n="units.s"></span></div>
             <div class="form-row redkern-scheduler-cluster-only"><label for="node-input-onCoordinationError"><span data-i18n="scheduler.redisDown"></span></label>
                 <select id="node-input-onCoordinationError"><option value="skip" data-i18n="scheduler.redisDownSkip"></option><option value="fire-local" data-i18n="scheduler.redisDownLocal"></option></select></div>
             <hr>
@@ -1178,7 +1189,7 @@
     <h3>Inputs</h3>
     <dl class="message-properties">
         <dt>payload <span class="property-type">object</span></dt>
-        <dd>A command: <code>{"command":"trigger","schedule":"morning"}</code>. Commands: <code>trigger</code>, <code>pause</code> (<code>schedule</code> or <code>*</code>, <code>until</code> local date-time or <code>forS</code>), <code>resume</code>, <code>release</code>, <code>status</code>, <code>describe</code> (<code>spec</code>), and with <i>Allow dynamic schedules</i> <code>add</code> (<code>spec</code>) and <code>remove</code>. <code>add</code> and <code>remove</code> require <code>meta: { actor, source }</code>.</dd>
+        <dd>A command: <code>{"command":"trigger","schedule":"morning"}</code>. Commands: <code>trigger</code>, <code>pause</code> (<code>schedule</code> or <code>*</code>, <code>until</code> local date-time or <code>forS</code>), <code>resume</code>, <code>release</code>, <code>extend</code> (durable schedule ID, delivery ID and token, and <code>forS</code>), <code>status</code>, <code>describe</code> (<code>spec</code>), and with <i>Allow dynamic schedules</i> <code>add</code> (<code>spec</code>) and <code>remove</code>. <code>add</code> and <code>remove</code> require <code>meta: { actor, source }</code>.</dd>
     </dl>
     <h3>Outputs</h3>
     <dl class="message-properties">

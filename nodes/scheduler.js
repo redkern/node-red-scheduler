@@ -184,6 +184,8 @@ module.exports = function registerScheduler(RED) {
       coordination: n.coordination === 'cluster' ? 'cluster' : 'none',
       durable: n.durable === true,
       visibilityS: n.visibilityS === undefined ? 300 : Number(n.visibilityS),
+      maxAttempts: n.maxAttempts === undefined ? 5 : Number(n.maxAttempts),
+      maxHoldS: n.maxHoldS === undefined ? 86400 : Number(n.maxHoldS),
       overlap: {
         policy: ['allow', 'skip', 'queue'].includes(overlap.policy) ? overlap.policy : 'allow',
         scope: overlap.scope === 'node' ? 'node' : 'schedule',

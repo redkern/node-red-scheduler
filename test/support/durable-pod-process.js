@@ -39,6 +39,12 @@ function deliveryKey(meta) {
       holdNext = true;
       return;
     }
+    if (message === 'release-holds') {
+      holdNext = false;
+      for (const msg of pending.values()) helper.getNode('done').receive(msg);
+      pending.clear();
+      return;
+    }
     if (message === 'stop') {
       await helper.unload();
       helper.stopServer(() => {

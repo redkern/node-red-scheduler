@@ -73,6 +73,7 @@ Durable deliveries additionally carry `delivery: { id, token, attempt }`. Preser
 | --- | --- |
 | trigger | `{"command":"trigger","schedule":"morning"}` |
 | pause | `{"command":"pause","schedule":"*","until":"2026-10-27T18:00"}` or `"forS": 3600` |
+| extend | `{"command":"extend","schedule":"schedule-id","delivery":{"id":"tick-id","token":"token"},"forS":300}` |
 | resume | `{"command":"resume","schedule":"morning"}` |
 | release | `{"command":"release","schedule":"morning"}` |
 | status | `{"command":"status"}` |
@@ -97,11 +98,15 @@ The key is set before the message is sent. If the winning pod dies after setting
 
 Enable *Durable delivery* on every pod with the same flow, with cluster coordination, overlap **Allow** and Redis error **Skip**. Set `REDKERN_SCHEDULER_ROLE=master` on exactly one pod per namespace and `REDKERN_SCHEDULER_ROLE=worker` on every other pod. Durable nodes reject missing or invalid roles. Deployment must prevent concurrent masters; there is no election or fencing between masters.
 
-The master records the authoritative schedules in Redis. Workers continue using that last recorded state if the master is unavailable; before the master first activates a schedule, workers do not accept its ticks. Scheduled and catch-up ticks accepted by Redis are stored before delivery and retried after the acknowledgement timeout (default 300 seconds). Manual, command and on-start runs are not durable. Wire `schedule done` after processing and preserve `msg.redkern.scheduler`: both `ok` and `error` acknowledge the delivery. A superseded delivery token cannot acknowledge a later attempt. A failed acknowledgement is logged and the delivery remains eligible for retry.
+The master records the authoritative schedules in Redis. Workers continue using that last recorded state if the master is unavailable. Ticks whose revision differs from the active master revision wait until that revision is activated. Ticks for explicitly removed or disabled schedules are rejected. The maximum tick age `maxHoldS` defaults to 86,400 seconds, measured from `scheduledFor`; pending ticks that expire go to the DLQ as `hold_expired`. Ticks already older than this limit, or older than the last scheduled watermark minus the limit, are rejected as `too_old`. Deduplication keys use a TTL of at least `maxHoldS`. A running master is needed to reconcile and expire waiting ticks.
 
-Delivery is **at least once**, not exactly once. Use `(nodeId, schedule.id, scheduledForMs)` as an idempotency key; `runId` changes on redelivery. The existing misfire policy governs ticks not accepted while Redis or all pods were unavailable. Redis persistence, replication/failover, capacity, and eviction must be configured for the desired durability; Redis scripting does not roll back earlier writes if a later command fails.
+Scheduled and catch-up ticks accepted by Redis are stored before delivery and retried after the acknowledgement timeout (default 300 seconds). The default maximum is five attempts (`maxAttempts`, configurable); an unacknowledged delivery then moves to the DLQ as `max_attempts`. Invalid delivery data moves to the DLQ as `invalid_data`. Manual, command and on-start runs are not durable. Wire `schedule done` after processing and preserve `msg.redkern.scheduler`: both `ok` and `error` acknowledge the delivery. A superseded delivery token cannot acknowledge a later attempt.
 
-The queue has no size limit or TTL. Monitor `redkern_scheduler_durable_pending` and the supplied backlog alert, Redis memory and persistence. The delivery index and token sequence are retained after queue cancellation to avoid losing an active queue or reusing an old acknowledgement token.
+Delivery may be repeated and is not exactly once; a DLQ entry is not a successful delivery. Use `(nodeId, schedule.id, scheduledForMs)` as an idempotency key; `runId` changes on redelivery. A tick accepted under multiple revisions can also be delivered more than once. Long-running flows can send an `extend` command to the scheduler before visibility expires, using the original `msg.redkern.scheduler.schedule.id` and `msg.redkern.scheduler.delivery` token. Supply only `id` and `token` in `delivery`; `forS` resets visibility to that many seconds from the Redis server's current time. The command response is `{ok:true,result:{extended:true}}`; `extended:false` means the token is no longer held. Repeat heartbeats while work makes progress, and still send the original message to `schedule done` when complete. There is no automatic heartbeat: missed or failed extensions may permit concurrent retries, so flows must handle command errors and remain idempotent. Pausing prevents enqueueing new ticks and atomically blocks claims of queued and retry deliveries; a delivery claimed before the pause may still be sent or continue running. Removing or disabling a schedule cancels queued deliveries. The revision is checked before sending, but the check and Node-RED output are not atomic with a concurrent configuration change. The existing misfire policy governs ticks not accepted while Redis or all pods were unavailable. Redis persistence, replication/failover, capacity, and eviction must be configured for the desired durability; Redis scripting does not roll back earlier writes if a later command fails.
+
+The queue has no size limit or TTL. Monitor `redkern_scheduler_durable_pending` and the supplied backlog alert, Redis memory and persistence. That metric counts queued and processing deliveries for schedules present on the reporting pod, not revision-waiting ticks or DLQ records. Workers poll only locally known schedules. The master reconciles changes immediately and periodically refreshes unchanged control state every 30 seconds; it skips repeated work for removed schedules once their waiting ticks have drained. The delivery index and token sequence are retained after queue cancellation to avoid losing an active queue or reusing an old acknowledgement token. The master still scans the retained index, which grows with schedule churn.
+
+The DLQ is a Redis hash without automatic expiry at `redkern:scheduler:<namespace>:{<nodeId>:<scheduleId>}:delivery:dlq`. Inspect it with `HSCAN`; each JSON record includes its tick ID, reason and data. Waiting ticks invalidated by removal are moved there as `schedule_removed`. A `delivery.dead` event and `redkern_scheduler_durable_dead_total` are emitted when records are moved. Inspect and recover work before manually deleting records with `HDEL`; there is no automatic replay. Existing RC2 deliveries without a stored revision and hold deadline are moved to DLQ as invalid rather than run under an unknown revision.
 
 When the master removes a schedule or node, it cancels pending deliveries and marks the schedule inactive in Redis, even if workers still have the old flow. Stale workers cannot enqueue new deliveries until the master activates the schedule again. Already claimed or sent messages cannot be recalled. Redis must be available during removal; failures are logged and require reconciliation by a running master. If the master is down, workers keep the last recorded state, so removal is not applied until the master returns.
 
@@ -138,14 +143,17 @@ With the redkern prometheus palette the metrics appear in its `/metrics`; otherw
 
 | Metric | Labels |
 | --- | --- |
-| `redkern_scheduler_fires_total` | node, schedule, outcome (`fired`, `durable_fired`, `redelivered`, `skipped_duplicate`, `skipped_paused`, `skipped_excluded`, `skipped_overlap`, `skipped_error`, `skipped_removed`, `queued`, `catchup`, `manual`, `start`) |
+| `redkern_scheduler_fires_total` | node, schedule, outcome (`fired`, `durable_fired`, `redelivered`, `skipped_duplicate`, `skipped_paused`, `skipped_excluded`, `skipped_overlap`, `skipped_error`, `skipped_removed`, `waiting_revision`, `too_old`, `queued`, `catchup`, `manual`, `start`) |
 | `redkern_scheduler_fire_lag_seconds` | node |
 | `redkern_scheduler_run_duration_seconds` | node, schedule |
 | `redkern_scheduler_next_fire_timestamp_seconds`, `redkern_scheduler_last_fire_timestamp_seconds`, `redkern_scheduler_paused`, `redkern_scheduler_runs_active` | node, schedule |
 | `redkern_scheduler_run_timeouts_total` | node, schedule |
-| `redkern_scheduler_durable_pending` | node (scheduled plus processing, reported by each pod) |
+| `redkern_scheduler_durable_pending` | node (scheduled plus processing for locally known enabled schedules, reported by each pod) |
+| `redkern_scheduler_durable_dead_total` | node, schedule, reason |
 | `redkern_scheduler_coordination_errors_total` | node, code |
 | `redkern_scheduler_gate_messages_total` | node, decision |
+
+`redkern_scheduler_fire_lag_seconds` measures from the scheduled time and therefore includes configured jitter and durable redelivery delay.
 
 Dynamic schedules use `schedule="dynamic"` so cardinality does not grow with `add`.
 

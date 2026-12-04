@@ -184,4 +184,29 @@ test('nodes', async (t) => {
     });
     assert.equal((await stale).redkern.scheduler.done.acked, false);
   });
+
+  await t.test('durable heartbeat command extends a delivery and reports a stale token', async (t) => {
+    const port = Number(process.env.REDIS_PORT || 6379);
+    if (!(await redisAvailable({ host: '127.0.0.1', port }))) { t.skip('Redis is not available'); return; }
+    const previousRole = process.env.REDKERN_SCHEDULER_ROLE;
+    process.env.REDKERN_SCHEDULER_ROLE = 'master';
+    t.after(() => {
+      if (previousRole === undefined) delete process.env.REDKERN_SCHEDULER_ROLE;
+      else process.env.REDKERN_SCHEDULER_ROLE = previousRole;
+    });
+    await helper.load(scheduler, [
+      { ...CFG, redisMode: 'standalone', redisHost: '127.0.0.1', redisPort: port, namespace: `heartbeat${Date.now()}` },
+      { id: 's1', type: 'redkern-scheduler', config: 'cfg1', coordination: 'cluster', durable: true, visibilityS: 2, commandsOutput: true, outputs: 2, schedules: [TICK], wires: [['runs'], ['responses']] },
+      { id: 'runs', type: 'helper' }, { id: 'responses', type: 'helper' }
+    ]);
+    const msg = await once(helper.getNode('runs'));
+    const { schedule: runSchedule, delivery } = msg.redkern.scheduler;
+    const command = { command: 'extend', schedule: runSchedule.id, delivery: { id: delivery.id, token: delivery.token }, forS: 5 };
+    let response = once(helper.getNode('responses'));
+    helper.getNode('s1').receive({ payload: command });
+    assert.deepEqual((await response).payload, { ok: true, result: { extended: true } });
+    response = once(helper.getNode('responses'));
+    helper.getNode('s1').receive({ payload: { ...command, delivery: { ...command.delivery, token: 'stale' } } });
+    assert.deepEqual((await response).payload, { ok: true, result: { extended: false } });
+  });
 });

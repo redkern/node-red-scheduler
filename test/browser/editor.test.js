@@ -82,6 +82,24 @@ test('editor E2E', { timeout: 180000 }, async (t) => {
       assert.ok(texts <= (mode === 'Expert' ? 3 : 2), `${mode}: ${texts} text inputs`);
     }
     await page.evaluate(() => RED.tray.close());
+    await page.waitForSelector('#node-input-schedules-list', { state: 'detached' });
+  });
+
+  await t.test('durable retry and hold settings are available in the editor', async () => {
+    await page.evaluate(() => RED.editor.edit(RED.nodes.node('s0')));
+    await page.click('#redkern-scheduler-tabs a[href="#redkern-scheduler-tab-reliability"]');
+    assert.equal(await page.inputValue('#node-input-visibilityS'), '300');
+    assert.equal(await page.inputValue('#node-input-maxAttempts'), '5');
+    assert.equal(await page.inputValue('#node-input-maxHoldS'), '86400');
+    await page.fill('#node-input-maxAttempts', '3');
+    await page.fill('#node-input-maxHoldS', '3600');
+    await page.click('#red-ui-editor-stack button:has-text("Done")');
+    await page.waitForSelector('#node-input-schedules-list', { state: 'detached' });
+    const saved = await page.evaluate(() => {
+      const node = RED.nodes.node('s0');
+      return { attempts: Number(node.maxAttempts), hold: Number(node.maxHoldS) };
+    });
+    assert.deepEqual(saved, { attempts: 3, hold: 3600 });
   });
 
   await t.test('SCH-NFR-3 sidebar with 500 schedules opens and draws the 24 h timeline within 1 s', async () => {

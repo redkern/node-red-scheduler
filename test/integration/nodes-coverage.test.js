@@ -83,7 +83,7 @@ test('nodes coverage', async (t) => {
       { id: 's3', type: 'redkern-scheduler', config: 'cfg1', schedules: [{ ...HOURLY, mode: 'daily', times: ['25:00'], days: '*' }], wires: [['h1']] },
       { id: 's4', type: 'redkern-scheduler', config: 'cfg1', schedules: [], onStart: { enabled: true, delayS: 0.05 }, props: [], wires: [['h1']] },
       { id: 's5', type: 'redkern-scheduler', name: 'full', config: 'cfg1', outputMode: 'perSchedule', commandsOutput: true, outputs: 2, schedules: [HOURLY],
-        payload: 'p', payloadType: 'str', topic: 't', overlap: { policy: 'skip', scope: 'node', maxRunS: 5 }, misfire: { policy: 'catchup-once', graceS: 10 },
+        payload: 'p', payloadType: 'str', topic: 't', maxAttempts: '3', maxHoldS: '3600', overlap: { policy: 'skip', scope: 'node', maxRunS: 5 }, misfire: { policy: 'catchup-once', graceS: 10 },
         onStart: { enabled: false, delayS: -1 }, onCoordinationError: 'fire-local', jitterS: 1, allowDynamic: true, maxDynamic: 3, wires: [['h1'], ['resp']] },
       { id: 's6', type: 'redkern-scheduler', outputMode: 'perSchedule', schedules: [], wires: [['h1']] },
       { id: 's7', type: 'redkern-scheduler', wires: [[]] },

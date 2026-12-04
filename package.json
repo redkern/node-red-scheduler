@@ -50,7 +50,7 @@
     "build": "node scripts/build-core.js",
     "test": "node --unhandled-rejections=strict --test test/unit/*.test.js",
     "test:integration": "node --unhandled-rejections=strict --test --test-concurrency=1 test/integration/*.test.js",
-    "test:browser": "npm run build && node --unhandled-rejections=strict --test test/browser/*.test.js",
+    "test:browser": "npm run build && node --unhandled-rejections=strict --test --test-concurrency=1 test/browser/*.test.js",
     "check:editor": "node scripts/check-editor.js",
     "check:pack": "node scripts/check-pack.js",
     "verify:requirements": "node scripts/check-req-ids.js",
@@ -61,7 +61,7 @@
     "prepublishOnly": "npm run check:release"
   },
   "dependencies": {
-    "@redkern/node-red-kit": "^1.2.0",
+    "@redkern/node-red-kit": "^1.5.0",
     "croner": "11.0.1",
     "cronstrue": "3.43.0",
     "ioredis": "^6.0.0"

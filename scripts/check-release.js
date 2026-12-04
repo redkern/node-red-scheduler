@@ -17,7 +17,14 @@ if (!/^\d+\.\d+\.\d+$/.test(pkg.version) && !(prerelease && process.env.ALLOW_PR
 const changelog = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
 if (!changelog.includes(`## ${pkg.version} - `)) errors.push(`CHANGELOG.md has no entry for ${pkg.version}`);
 const kitRange = pkg.dependencies['@redkern/node-red-kit'];
-if (!/^\^1\.\d+\.\d+$/.test(kitRange)) errors.push(`kit dependency must be a stable caret range, got ${kitRange}`);
+if (!/^\^1\.(?:[5-9]|[1-9]\d+)\.\d+$/.test(kitRange)) errors.push(`kit dependency must include the public queue script API, got ${kitRange}`);
+if (!prerelease) {
+  const checklist = JSON.parse(fs.readFileSync(path.join(root, 'docs/release-checklist.json'), 'utf8'));
+  if (!Array.isArray(checklist.human) || checklist.human.length === 0) errors.push('release checklist has no human gates');
+  else for (const gate of checklist.human) {
+    if (gate.status !== 'passed') errors.push(`human gate ${gate.id}: not passed`);
+  }
+}
 for (const [name, range] of Object.entries(pkg.dependencies)) if (/^(file|link|git|https?):|-/.test(range)) errors.push(`dependency ${name} must not be ${range}`);
 const verification = JSON.parse(fs.readFileSync(path.join(root, 'docs/verification.json'), 'utf8')).requirements;
 for (const e of verification) if (/TODO|not measured/i.test(e.evidence)) errors.push(`${e.id}: open evidence "${e.evidence}"`);
