@@ -8,6 +8,7 @@ deliveries to a Redis dead-letter queue.
 Long-running durable deliveries can explicitly extend visibility with an `extend` command.
 Durable claims atomically check pause and revision, and use the public Kit 1.5 queue script contract.
 Workers poll only known schedules; the master avoids repeated reconciliation and retired-schedule work.
+The retained durable index has a size metric and a configurable alerting threshold.
 The earlier dev-copy human gate was removed; the current gates are listed in the release checklist.
 
 ## 1.0.0-rc.2 - 2026-12-01

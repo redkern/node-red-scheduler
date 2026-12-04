@@ -14,7 +14,7 @@ const files = out[0].files.map((f) => f.path);
 const allowed = [/^nodes\//, /^plugins\//, /^lib\//, /^schemas\//, /^resources\/scheduler-core\.js$/, /^examples\/[^/]+\.json$/, /^observability\/prometheus-rules\.yaml$/, /^(README|CHANGELOG)\.md$/, /^LICENSE$/, /^SECURITY\.md$/, /^package\.json$/];
 for (const f of files) {
   if (!allowed.some((r) => r.test(f))) errors.push(`file not allowed in the tarball: ${f}`);
-  if (/(^|\/)(test|\.github|coverage|reports)\//.test(f) || /\.env/.test(f) || / 2\.js$/.test(f)) errors.push(`forbidden file: ${f}`);
+  if (/(^|\/)(test|\.github|coverage|reports)\//.test(f) || /\.env/.test(f) || / 2\.[^/]+$/.test(f) || / 3\.[^/]+$/.test(f)) errors.push(`forbidden file: ${f}`);
 }
 for (const required of ['nodes/scheduler.js', 'nodes/scheduler.html', 'plugins/scheduler-plugins.js', 'plugins/scheduler-plugins.html', 'resources/scheduler-core.js', 'schemas/schedule.json', 'nodes/locales/en-US/scheduler.json', 'observability/prometheus-rules.yaml', 'LICENSE']) {
   if (!files.includes(required)) errors.push(`missing ${required}`);

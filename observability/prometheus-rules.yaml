@@ -37,6 +37,12 @@ spec:
           labels: { severity: warning }
           annotations:
             summary: "Durable deliveries for {{ $labels.node }} exceed 10000"
+        - alert: RedkernSchedulerDurableIndexLarge
+          expr: max by (node) (redkern_scheduler_durable_index_entries) > 10000
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "Durable schedule index for {{ $labels.node }} exceeds 10000 entries"
         - alert: RedkernSchedulerDurableDead
           expr: sum by (node, schedule, reason) (increase(redkern_scheduler_durable_dead_total[5m])) > 0
           labels: { severity: warning }

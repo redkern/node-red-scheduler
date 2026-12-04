@@ -19,7 +19,7 @@ cd ~/.node-red
 npm install @redkern/node-red-scheduler
 ```
 
-Requires Node.js 22+ and Node-RED 4.1 or 5.x. Runtime dependencies: `@redkern/node-red-kit` 1.2+, `croner`, `cronstrue`, `ioredis`. The editor loads nothing from a CDN.
+Requires Node.js 22+ and Node-RED 4.1 or 5.x. Runtime dependencies: `@redkern/node-red-kit` 1.5+, `croner`, `cronstrue`, `ioredis`. The editor loads nothing from a CDN.
 
 ## Nodes
 
@@ -104,7 +104,9 @@ Scheduled and catch-up ticks accepted by Redis are stored before delivery and re
 
 Delivery may be repeated and is not exactly once; a DLQ entry is not a successful delivery. Use `(nodeId, schedule.id, scheduledForMs)` as an idempotency key; `runId` changes on redelivery. A tick accepted under multiple revisions can also be delivered more than once. Long-running flows can send an `extend` command to the scheduler before visibility expires, using the original `msg.redkern.scheduler.schedule.id` and `msg.redkern.scheduler.delivery` token. Supply only `id` and `token` in `delivery`; `forS` resets visibility to that many seconds from the Redis server's current time. The command response is `{ok:true,result:{extended:true}}`; `extended:false` means the token is no longer held. Repeat heartbeats while work makes progress, and still send the original message to `schedule done` when complete. There is no automatic heartbeat: missed or failed extensions may permit concurrent retries, so flows must handle command errors and remain idempotent. Pausing prevents enqueueing new ticks and atomically blocks claims of queued and retry deliveries; a delivery claimed before the pause may still be sent or continue running. Removing or disabling a schedule cancels queued deliveries. The revision is checked before sending, but the check and Node-RED output are not atomic with a concurrent configuration change. The existing misfire policy governs ticks not accepted while Redis or all pods were unavailable. Redis persistence, replication/failover, capacity, and eviction must be configured for the desired durability; Redis scripting does not roll back earlier writes if a later command fails.
 
-The queue has no size limit or TTL. Monitor `redkern_scheduler_durable_pending` and the supplied backlog alert, Redis memory and persistence. That metric counts queued and processing deliveries for schedules present on the reporting pod, not revision-waiting ticks or DLQ records. Workers poll only locally known schedules. The master reconciles changes immediately and periodically refreshes unchanged control state every 30 seconds; it skips repeated work for removed schedules once their waiting ticks have drained. The delivery index and token sequence are retained after queue cancellation to avoid losing an active queue or reusing an old acknowledgement token. The master still scans the retained index, which grows with schedule churn.
+Redis replication is asynchronous, and the scheduler does not wait for replica acknowledgements. A primary failure can therefore lose accepted deliveries or recent acknowledgements and fencing state, even with replicas configured. Redis failover can also temporarily interrupt coordination. Configure Redis durability for the workload and handle duplicates downstream; do not assume failover alone guarantees at-least-once delivery.
+
+The queue has no size limit or TTL. Monitor `redkern_scheduler_durable_pending` and the supplied backlog alert, Redis memory and persistence. That metric counts queued and processing deliveries for schedules present on the reporting pod, not revision-waiting ticks or DLQ records. Workers poll only locally known schedules. The master reconciles changes immediately and periodically refreshes unchanged control state every 30 seconds; it skips repeated work for removed schedules once their waiting ticks have drained. The delivery index and token sequence are retained after queue cancellation to avoid losing an active queue or reusing an old acknowledgement token. The master still scans the retained index, which grows with schedule churn. Monitor `redkern_scheduler_durable_index_entries` and its rate of growth; the supplied 10,000-entry warning is an initial threshold, not a measured capacity limit. Benchmark and adjust it for the deployment. Do not manually remove index entries while schedulers are active.
 
 The DLQ is a Redis hash without automatic expiry at `redkern:scheduler:<namespace>:{<nodeId>:<scheduleId>}:delivery:dlq`. Inspect it with `HSCAN`; each JSON record includes its tick ID, reason and data. Waiting ticks invalidated by removal are moved there as `schedule_removed`. A `delivery.dead` event and `redkern_scheduler_durable_dead_total` are emitted when records are moved. Inspect and recover work before manually deleting records with `HDEL`; there is no automatic replay. Existing RC2 deliveries without a stored revision and hold deadline are moved to DLQ as invalid rather than run under an unknown revision.
 
@@ -149,6 +151,7 @@ With the redkern prometheus palette the metrics appear in its `/metrics`; otherw
 | `redkern_scheduler_next_fire_timestamp_seconds`, `redkern_scheduler_last_fire_timestamp_seconds`, `redkern_scheduler_paused`, `redkern_scheduler_runs_active` | node, schedule |
 | `redkern_scheduler_run_timeouts_total` | node, schedule |
 | `redkern_scheduler_durable_pending` | node (scheduled plus processing for locally known enabled schedules, reported by each pod) |
+| `redkern_scheduler_durable_index_entries` | node (last successful index count on the master pod, including removed schedules) |
 | `redkern_scheduler_durable_dead_total` | node, schedule, reason |
 | `redkern_scheduler_coordination_errors_total` | node, code |
 | `redkern_scheduler_gate_messages_total` | node, decision |
@@ -166,6 +169,7 @@ Ready rules are in [observability/prometheus-rules.yaml](observability/prometheu
 - growth of `run_timeouts_total` (a run did not reach the done node);
 - growth of `coordination_errors_total` (Redis).
 - durable backlog above 10,000 for 5 minutes (adjust to your capacity).
+- retained durable index above 10,000 entries for 5 minutes (benchmark and adjust).
 
 ## Migration
 

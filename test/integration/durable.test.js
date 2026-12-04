@@ -718,6 +718,7 @@ test('durable delivery and cancellation', async (t) => {
       await sleep(2200);
       assert.equal(reconciliations, 1);
       assert.equal(retiredScans, 1);
+      assert.match(p.registry.render(), /redkern_scheduler_durable_index_entries\{node="[^"]+"\} 2/);
     } finally {
       await e.engine.close();
       await p.close();
