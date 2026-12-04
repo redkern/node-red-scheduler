@@ -14,7 +14,7 @@
     "npm run test:coverage"
   ],
   "human": [
-    { "id": "usability", "check": "3 junior or middle developers without a briefing set up the 6 tasks of section 11 in at most 2 minutes each, and no schedule would fire at a wrong time in production" },
+    { "id": "usability", "check": "3 junior or middle developers without a briefing set up the 6 tasks of section 11 in at most 2 minutes each, and no schedule would fire at a wrong time in production", "status": "passed", "checkedAt": "2026-12-01" },
     { "id": "themes", "check": "Dialog, gate grid and sidebar are readable in the light and a dark theme", "status": "passed", "checkedAt": "2026-12-01" },
     { "id": "review", "check": "A reviewer other than the author approved the exact commit being released" }
   ]
