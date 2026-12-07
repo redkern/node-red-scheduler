@@ -191,86 +191,88 @@ var RedkernSchedulerCore = (() => {
   // node_modules/croner/dist/croner.cjs
   var require_croner = __commonJS({
     "node_modules/croner/dist/croner.cjs"(exports, module) {
-      var O = Object.defineProperty;
-      var H = Object.getOwnPropertyDescriptor;
-      var V = Object.getOwnPropertyNames;
-      var B = Object.prototype.hasOwnProperty;
-      var J = (r, e) => {
-        for (var t in e) O(r, t, { get: e[t], enumerable: true });
+      var $ = Object.defineProperty;
+      var re = Object.getOwnPropertyDescriptor;
+      var ne = Object.getOwnPropertyNames;
+      var se = Object.prototype.hasOwnProperty;
+      var ie = (r, e) => {
+        for (var t in e) $(r, t, { get: e[t], enumerable: true });
       };
-      var G = (r, e, t, n) => {
-        if (e && typeof e == "object" || typeof e == "function") for (let s of V(e)) !B.call(r, s) && s !== t && O(r, s, { get: () => e[s], enumerable: !(n = H(e, s)) || n.enumerable });
+      var ae = (r, e, t, n) => {
+        if (e && typeof e == "object" || typeof e == "function") for (let s of ne(e)) !se.call(r, s) && s !== t && $(r, s, { get: () => e[s], enumerable: !(n = re(e, s)) || n.enumerable });
         return r;
       };
-      var K = (r) => G(O({}, "__esModule", { value: true }), r);
-      var te = {};
-      J(te, { Cron: () => S, CronDate: () => f, CronIterator: () => R, CronPattern: () => b, scheduledJobs: () => w });
-      module.exports = K(te);
+      var oe = (r) => ae($({}, "__esModule", { value: true }), r);
+      var ge = {};
+      ie(ge, { Cron: () => j, CronDate: () => c, CronIterator: () => W, CronPattern: () => D, english: () => M, scheduledJobs: () => N, swedish: () => Q });
+      module.exports = oe(ge);
       function g(r, e, t, n = 0, s = 0, a = 0, i = 0) {
         let o = r >= 0 && r < 100, u = Date.UTC(o ? r + 400 : r, e, t, n, s, a, i);
         return o ? u - 126227808e5 : u;
       }
-      function v(r) {
+      function R(r) {
         return g(r.y, r.m - 1, r.d, r.h, r.i, r.s);
       }
-      function D(r, e) {
+      function A(r, e) {
         return r.y === e.y && r.m === e.m && r.d === e.d && r.h === e.h && r.i === e.i && r.s === e.s;
       }
-      function x(r) {
+      function L(r) {
         let e = r.substring(9);
-        return e.includes("Z") || e.includes("+") || e.includes("-");
+        return /z/i.test(e) || e.includes("+") || e.includes("-");
       }
-      function q(r, e) {
+      function ue(r, e) {
         let t = new Date(Date.parse(r));
         if (isNaN(t)) throw new Error("Invalid ISO8601 passed to timezone parser.");
-        return x(r) ? { tp: T(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate(), t.getUTCHours(), t.getUTCMinutes(), t.getUTCSeconds(), "Etc/UTC"), ms: t.getUTCMilliseconds() } : { tp: T(t.getFullYear(), t.getMonth() + 1, t.getDate(), t.getHours(), t.getMinutes(), t.getSeconds(), e), ms: t.getMilliseconds() };
+        if (L(r)) return { tp: T(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate(), t.getUTCHours(), t.getUTCMinutes(), t.getUTCSeconds(), "Etc/UTC"), ms: t.getUTCMilliseconds() };
+        let n = /^(\d{4}-\d{2}-\d{2})(?:[Tt ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?))?$/.exec(r), s = n ? new Date(Date.parse(`${n[1]}T${n[2] ?? "00:00:00"}Z`)) : void 0;
+        return s && !isNaN(s.getTime()) ? { tp: T(s.getUTCFullYear(), s.getUTCMonth() + 1, s.getUTCDate(), s.getUTCHours(), s.getUTCMinutes(), s.getUTCSeconds(), e), ms: s.getUTCMilliseconds() } : { tp: T(t.getFullYear(), t.getMonth() + 1, t.getDate(), t.getHours(), t.getMinutes(), t.getSeconds(), e), ms: t.getMilliseconds() };
       }
-      function _(r, e, t) {
-        let { tp: n, ms: s } = q(r, e);
-        return new Date(P(n, t).getTime() + s);
+      function x(r, e, t) {
+        let { tp: n, ms: s } = ue(r, e);
+        return new Date(z(n, t).getTime() + s);
       }
-      function P(r, e) {
-        let t = k(r);
+      function z(r, e) {
+        let t = E(r);
         if (t.kind === "single") return t.date;
         if (t.kind === "ambiguous") return t.earlier;
         if (e) throw new Error("Invalid date passed to fromTZ()");
         return t.after;
       }
-      function k(r) {
-        let e = v(r), t = (i) => N(new Date(i), r.tz), n = e - t(e), s = y(new Date(n), r.tz);
-        if (D(s, r)) {
-          let i = v(s) - n, o = n - (t(n - W) - i);
-          if (o < n && D(y(new Date(o), r.tz), r)) return { kind: "ambiguous", earlier: new Date(o), later: new Date(n) };
-          let u = n + (i - t(n + W));
-          return u > n && D(y(new Date(u), r.tz), r) ? { kind: "ambiguous", earlier: new Date(n), later: new Date(u) } : { kind: "single", date: new Date(n) };
+      function E(r) {
+        let e = R(r), t = (i) => U(new Date(i), r.tz), n = e - t(e), s = p(new Date(n), r.tz);
+        if (A(s, r)) {
+          let i = R(s) - n, o = n - (t(n - H) - i);
+          if (o < n && A(p(new Date(o), r.tz), r)) return { kind: "ambiguous", earlier: new Date(o), later: new Date(n) };
+          let u = n + (i - t(n + H));
+          return u > n && A(p(new Date(u), r.tz), r) ? { kind: "ambiguous", earlier: new Date(n), later: new Date(u) } : { kind: "single", date: new Date(n) };
         }
-        let a = e - (v(s) - n);
-        return D(y(new Date(a), r.tz), r) ? { kind: "single", date: new Date(a) } : { kind: "gap", before: new Date(Math.min(n, a)), after: new Date(Math.max(n, a)) };
+        let a = e - (R(s) - n);
+        return A(p(new Date(a), r.tz), r) ? { kind: "single", date: new Date(a) } : { kind: "gap", before: new Date(Math.min(n, a)), after: new Date(Math.max(n, a)) };
       }
-      var W = 3 * 36e5;
-      function N(r, e) {
-        return v(y(r, e)) - (r.getTime() - r.getUTCMilliseconds());
+      var H = 3 * 36e5;
+      function U(r, e) {
+        return R(p(r, e)) - (r.getTime() - r.getUTCMilliseconds());
       }
-      function M(r, e, t) {
-        let n = N(new Date(r), t);
+      function S(r, e, t) {
+        let n = U(new Date(r), t);
         for (; e - r > 1e3; ) {
           let s = r + Math.floor((e - r) / 2e3) * 1e3;
-          N(new Date(s), t) === n ? r = s : e = s;
+          U(new Date(s), t) === n ? r = s : e = s;
         }
         return e;
       }
-      function I(r, e) {
-        let t = k(y(new Date(r), e));
+      function Z(r, e) {
+        let t = E(p(new Date(r), e));
         if (t.kind === "ambiguous") return r < t.later.getTime() ? "earlier" : "later";
       }
-      var Q = g(1, 0, 1);
-      var U = 864e5;
-      var z = /* @__PURE__ */ new Map();
-      function y(r, e) {
+      var he = g(1, 0, 1);
+      var X = 864e5;
+      var V = /* @__PURE__ */ new Map();
+      function p(r, e) {
         if (e === void 0) return T(r.getFullYear(), r.getMonth() + 1, r.getDate(), r.getHours(), r.getMinutes(), r.getSeconds());
-        let t = z.get(e), n;
+        let t = V.get(e), n;
         try {
-          t || (t = new Intl.DateTimeFormat("en-US", { timeZone: e, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric", hour12: false }), z.set(e, t)), n = t.formatToParts(r);
+          t || (t = new Intl.DateTimeFormat("en-US", { timeZone: e, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric", hour12: false }), V.set(e, t)), n = t.formatToParts(r);
         } catch (i) {
           let o = i instanceof Error ? i.message : String(i);
           throw new RangeError(`toTZ: Invalid timezone '${e}' or date. Please provide a valid IANA timezone (e.g., 'America/New_York', 'Europe/Stockholm'). Original error: ${o}`);
@@ -278,15 +280,15 @@ var RedkernSchedulerCore = (() => {
         let s = { year: 0, month: 0, day: 0, hour: 0, minute: 0, second: 0 };
         for (let i of n) (i.type === "year" || i.type === "month" || i.type === "day" || i.type === "hour" || i.type === "minute" || i.type === "second") && (s[i.type] = parseInt(i.value, 10));
         if (isNaN(s.year) || isNaN(s.month) || isNaN(s.day) || isNaN(s.hour) || isNaN(s.minute) || isNaN(s.second)) throw new Error(`toTZ: Failed to parse all date components from timezone '${e}'. This may indicate an invalid date or timezone configuration. Parsed components: ${JSON.stringify(s)}`);
-        let a = r.getTime() - Q;
-        return (a < -U || a < U && s.month === 12) && (s.year = 1 - s.year), s.hour === 24 && (s.hour = 0), { y: s.year, m: s.month, d: s.day, h: s.hour, i: s.minute, s: s.second, tz: e };
+        let a = r.getTime() - he;
+        return (a < -X || a < X && s.month === 12) && (s.year = 1 - s.year), s.hour === 24 && (s.hour = 0), { y: s.year, m: s.month, d: s.day, h: s.hour, i: s.minute, s: s.second, tz: e };
       }
       function T(r, e, t, n, s, a, i) {
         return { y: r, m: e, d: t, h: n, i: s, s: a, tz: i };
       }
-      var A = [1, 2, 4, 8, 16];
+      var O = [1, 2, 4, 8, 16];
       var _a;
-      var b = (_a = class {
+      var D = (_a = class {
         constructor(e, t, n) {
           __publicField(this, "pattern");
           __publicField(this, "timezone");
@@ -343,15 +345,13 @@ var RedkernSchedulerCore = (() => {
             }
           }
           if (e.length === 5 && e.unshift("0"), e.length === 6 && e.push("*"), this.pattern.indexOf("?") >= 0) for (let i = 0; i < e.length; i++) e[i] = e[i].replace(/\?/g, "*");
-          if (e[3].toUpperCase() === "LW") this.lastWeekday = true, e[3] = "";
-          else if (e[3].toUpperCase().indexOf("L") >= 0) {
+          if (this.starDOM = e[3].split(",")[0] === "*", e[3].toUpperCase().indexOf("L") >= 0) {
             let i = e[3].split(",");
-            if (i.length > 1 && i.some((o) => o.toUpperCase() === "LW")) throw new TypeError(`CronPattern: Syntax error, LW can not be in a list in day-of-month ('${e[3]}').`);
-            if (i.some((o) => o === "" || o.toUpperCase() !== "L" && /l/i.test(o))) throw new TypeError("CronPattern: Syntax error, L has to be a value of its own in day-of-month ('" + e[3] + "').");
-            e[3] = i.filter((o) => o.toUpperCase() !== "L").join(","), this.lastDayOfMonth = true;
+            if (i.some((o) => o === "" || o.toUpperCase() !== "L" && o.toUpperCase() !== "LW" && /l/i.test(o))) throw new TypeError("CronPattern: Syntax error, L and LW have to be values of their own in day-of-month ('" + e[3] + "').");
+            i.some((o) => o.toUpperCase() === "L") && (this.lastDayOfMonth = true), i.some((o) => o.toUpperCase() === "LW") && (this.lastWeekday = true), e[3] = i.filter((o) => !/^LW?$/i.test(o)).join(",");
           }
-          if (e[3] == "*" && (this.starDOM = true), e[6] == "*" && (this.starYear = true), e[4].length >= 3 && (e[4] = this.replaceAlpha(e[4], _a.MONTH_NAMES)), e[5].length >= 3 && (e[5] = this.alternativeWeekdays ? this.replaceAlpha(e[5], _a.DAY_NAMES_QUARTZ) : this.replaceAlpha(e[5], _a.DAY_NAMES)), e[5].startsWith("+") && (this.useAndLogic = true, e[5] = e[5].substring(1), e[5] === "")) throw new TypeError("CronPattern: Day-of-week field cannot be empty after '+' modifier.");
-          switch (e[5] == "*" && (this.starDOW = true), this.mode) {
+          if (e[6] == "*" && (this.starYear = true), e[4].length >= 3 && (e[4] = this.replaceAlpha(e[4], _a.MONTH_NAMES)), e[5].length >= 3 && (e[5] = this.alternativeWeekdays ? this.replaceAlpha(e[5], _a.DAY_NAMES_QUARTZ) : this.replaceAlpha(e[5], _a.DAY_NAMES)), e[5].startsWith("+") && (this.useAndLogic = true, e[5] = e[5].substring(1), e[5] === "")) throw new TypeError("CronPattern: Day-of-week field cannot be empty after '+' modifier.");
+          switch (this.starDOW = e[5].split(",")[0] === "*", this.mode) {
             case "5-part":
               e[0] = "0", e[6] = "*";
               break;
@@ -395,7 +395,7 @@ var RedkernSchedulerCore = (() => {
         setPart(e, t, n) {
           if (!Object.prototype.hasOwnProperty.call(this, e)) throw new TypeError("CronPattern: Invalid part specified: " + e);
           if (e === "dayOfWeek") {
-            if (t === 7 && (t = 0), t < 0 || t > 6) throw new RangeError("CronPattern: Invalid value for dayOfWeek: " + t);
+            if (t === 7 && !this.alternativeWeekdays && (t = 0), t < 0 || t > 6) throw new RangeError("CronPattern: Invalid value for dayOfWeek: " + t);
             this.setNthWeekdayOfMonth(t, n);
             return;
           }
@@ -423,13 +423,18 @@ var RedkernSchedulerCore = (() => {
             if (n > this[s].length) throw new TypeError("CronPattern: Syntax error, steps cannot be greater than maximum value of part (" + this[s].length + ")");
           }
         }
+        rangeEnd(e, t, n) {
+          return n === "dayOfWeek" && this.alternativeWeekdays && e > t && e >= 0 && e <= 6 && t >= 0 && t <= 6 ? t + 7 : t;
+        }
         handleRangeWithStepping(e, t, n, s) {
           if (e.toUpperCase().includes("W")) throw new TypeError("CronPattern: Syntax error, W is not allowed in ranges with stepping.");
           let a = this.extractNth(e, t), i = a[0].match(/^(\d+)-(\d+)\/(\d+)$/);
           if (i === null) throw new TypeError("CronPattern: Syntax error, illegal range with stepping: '" + e + "'");
-          let [, o, u, l] = i, h = parseInt(o, 10) + n, m = parseInt(u, 10) + n, d = parseInt(l, 10);
-          this.validateNotNaN(h, "CronPattern: Syntax error, illegal lower range (NaN)"), this.validateNotNaN(m, "CronPattern: Syntax error, illegal upper range (NaN)"), this.validateNotNaN(d, "CronPattern: Syntax error, illegal stepping: (NaN)"), this.validateRange(h, m, d, t, e);
-          for (let p = h; p <= m; p += d) this.setPart(t, p, a[1] || s);
+          let [, o, u, h] = i, l = parseInt(o, 10) + n, m = parseInt(u, 10) + n, f = parseInt(h, 10);
+          this.validateNotNaN(l, "CronPattern: Syntax error, illegal lower range (NaN)"), this.validateNotNaN(m, "CronPattern: Syntax error, illegal upper range (NaN)"), this.validateNotNaN(f, "CronPattern: Syntax error, illegal stepping: (NaN)");
+          let y = this.rangeEnd(l, m, t);
+          this.validateRange(l, y, f, t, e);
+          for (let P = l; P <= y; P += f) this.setPart(t, y > m ? P % 7 : P, a[1] || s);
         }
         extractNth(e, t) {
           let n = e, s;
@@ -449,8 +454,10 @@ var RedkernSchedulerCore = (() => {
           let a = this.extractNth(e, t), i = a[0].split("-");
           if (i.length !== 2) throw new TypeError("CronPattern: Syntax error, illegal range: '" + e + "'");
           let o = _a.toNumber(i[0]) + n, u = _a.toNumber(i[1]) + n;
-          this.validateNotNaN(o, "CronPattern: Syntax error, illegal lower range (NaN)"), this.validateNotNaN(u, "CronPattern: Syntax error, illegal upper range (NaN)"), this.validateRange(o, u, void 0, t, e);
-          for (let l = o; l <= u; l++) this.setPart(t, l, a[1] || s);
+          this.validateNotNaN(o, "CronPattern: Syntax error, illegal lower range (NaN)"), this.validateNotNaN(u, "CronPattern: Syntax error, illegal upper range (NaN)");
+          let h = this.rangeEnd(o, u, t);
+          this.validateRange(o, h, void 0, t, e);
+          for (let l = o; l <= h; l++) this.setPart(t, h > u ? l % 7 : l, a[1] || s);
         }
         handleStepping(e, t, n, s) {
           if (e.toUpperCase().includes("W")) throw new TypeError("CronPattern: Syntax error, W is not allowed in parts with stepping.");
@@ -465,14 +472,14 @@ var RedkernSchedulerCore = (() => {
           i[0] !== "*" && (o = _a.toNumber(i[0]) + n, this.validateNotNaN(o, "CronPattern: Syntax error, illegal stepping start (NaN)"));
           let u = _a.toNumber(i[1]);
           this.validateNotNaN(u, "CronPattern: Syntax error, illegal stepping: (NaN)"), this.validateRange(0, this[t].length - 1, u, t, e);
-          for (let l = o; l < this[t].length; l += u) t === "year" && l === 0 || this.setPart(t, l, a[1] || s);
+          for (let h = o; h < this[t].length; h += u) t === "year" && h === 0 || this.setPart(t, h, a[1] || s);
         }
         replaceAlpha(e, t) {
           let n = e;
           for (let [s, a] of Object.entries(t)) n = n.replace(new RegExp(s, "gi"), (i, o, u) => {
-            let l = o + i.length - 3, h = u.charAt(l - 1), m = u.charAt(l + 3);
-            if (/[a-z\d/#]/i.test(h) || /[a-km-z\d]/i.test(m)) throw new TypeError(`CronPattern: Syntax error, a month or day name has to stand alone ('${e}').`);
-            return a;
+            let h = o + i.length - 3, l = u.charAt(h - 1), m = u.charAt(h + 3);
+            if (/[a-z\d/#]/i.test(l) || /[a-km-z\d]/i.test(m)) throw new TypeError(`CronPattern: Syntax error, a month or day name has to stand alone ('${e}').`);
+            return i.charAt(0) === "-" && /(^|[^a-z\d])sun$/i.test(u.slice(0, o)) ? "-0" : a;
           });
           return n;
         }
@@ -484,13 +491,13 @@ var RedkernSchedulerCore = (() => {
         setNthWeekdayOfMonth(e, t) {
           if (typeof t != "number" && t.toUpperCase() === "L") this.dayOfWeek[e] = this.dayOfWeek[e] | 32;
           else if (t === 63) this.dayOfWeek[e] = 63;
-          else if (t < 6 && t > 0) this.dayOfWeek[e] = this.dayOfWeek[e] | A[t - 1];
+          else if (t < 6 && t > 0) this.dayOfWeek[e] = this.dayOfWeek[e] | O[t - 1];
           else throw new TypeError(`CronPattern: nth weekday out of range, should be 1-5 or L. Value: ${t}, Type: ${typeof t}`);
         }
       }, __publicField(_a, "DAY_NAMES", { "-sun": "-7", sun: "0", mon: "1", tue: "2", wed: "3", thu: "4", fri: "5", sat: "6" }), __publicField(_a, "DAY_NAMES_QUARTZ", { sun: "1", mon: "2", tue: "3", wed: "4", thu: "5", fri: "6", sat: "7" }), __publicField(_a, "MONTH_NAMES", { jan: "1", feb: "2", mar: "3", apr: "4", may: "5", jun: "6", jul: "7", aug: "8", sep: "9", oct: "10", nov: "11", dec: "12" }), __publicField(_a, "NICKNAME_MAP", { "@yearly": "0 0 1 1 *", "@annually": "0 0 1 1 *", "@monthly": "0 0 1 * *", "@weekly": "0 0 * * SUN", "@daily": "0 0 * * *", "@midnight": "0 0 * * *", "@hourly": "0 * * * *" }), _a);
-      var ee = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-      var c = [["month", "year", 0], ["day", "month", -1], ["hour", "day", 0], ["minute", "hour", 0], ["second", "minute", 0]];
-      var f = class r {
+      var le = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+      var d = [["month", "year", 0], ["day", "month", -1], ["hour", "day", 0], ["minute", "hour", 0], ["second", "minute", 0]];
+      var c = class r {
         constructor(e, t) {
           __publicField(this, "tz");
           __publicField(this, "instantMs");
@@ -510,7 +517,7 @@ var RedkernSchedulerCore = (() => {
           else throw new TypeError("CronDate: Invalid type (" + typeof e + ") passed to CronDate constructor");
         }
         getLastDayOfMonth(e, t) {
-          return t !== 1 ? ee[t] : new Date(g(e, t + 1, 0)).getUTCDate();
+          return t !== 1 ? le[t] : new Date(g(e, t + 1, 0)).getUTCDate();
         }
         getLastWeekday(e, t) {
           let n = this.getLastDayOfMonth(e, t), a = new Date(g(e, t, n)).getUTCDay();
@@ -525,10 +532,10 @@ var RedkernSchedulerCore = (() => {
         isNthWeekdayOfMonth(e, t, n, s) {
           let i = new Date(g(e, t, n)).getUTCDay(), o = 0;
           for (let u = 1; u <= n; u++) new Date(g(e, t, u)).getUTCDay() === i && o++;
-          if (s & 63 && A[o - 1] & s) return true;
+          if (s & 63 && O[o - 1] & s) return true;
           if (s & 32) {
             let u = this.getLastDayOfMonth(e, t);
-            for (let l = n + 1; l <= u; l++) if (new Date(g(e, t, l)).getUTCDay() === i) return false;
+            for (let h = n + 1; h <= u; h++) if (new Date(g(e, t, h)).getUTCDay() === i) return false;
             return true;
           }
           return false;
@@ -536,7 +543,7 @@ var RedkernSchedulerCore = (() => {
         fromDate(e) {
           if (this.tz !== void 0) if (typeof this.tz == "number") this.ms = e.getUTCMilliseconds(), this.second = e.getUTCSeconds(), this.minute = e.getUTCMinutes() + this.tz, this.hour = e.getUTCHours(), this.day = e.getUTCDate(), this.month = e.getUTCMonth(), this.year = e.getUTCFullYear(), this.apply();
           else try {
-            let t = y(e, this.tz);
+            let t = p(e, this.tz);
             this.ms = e.getMilliseconds(), this.second = t.s, this.minute = t.i, this.hour = t.h, this.day = t.d, this.month = t.m - 1, this.year = t.y, this.cacheInstant(e.getTime() - this.ms);
           } catch (t) {
             let n = t instanceof Error ? t.message : String(t);
@@ -564,10 +571,10 @@ var RedkernSchedulerCore = (() => {
         }
         fromString(e) {
           if (typeof this.tz == "number") {
-            if (x(e)) return this.fromDate(_(e));
-            let t = _(e, "Etc/UTC");
+            if (L(e)) return this.fromDate(x(e));
+            let t = x(e, "Etc/UTC");
             this.ms = t.getUTCMilliseconds(), this.second = t.getUTCSeconds(), this.minute = t.getUTCMinutes(), this.hour = t.getUTCHours(), this.day = t.getUTCDate(), this.month = t.getUTCMonth(), this.year = t.getUTCFullYear(), this.apply();
-          } else return this.fromDate(_(e, this.tz));
+          } else return this.fromDate(x(e, this.tz));
         }
         findNext(e, t, n, s) {
           return this._findMatch(e, t, n, s, 1);
@@ -598,14 +605,14 @@ var RedkernSchedulerCore = (() => {
           return a;
         }
         _findMatch(e, t, n, s, a) {
-          let i = this[t], o = t === "day" ? this.getLastDayOfMonth(this.year, this.month) : 0, u = this[t] + s, l = a === 1 ? (h) => h < n[t].length : (h) => h >= 0;
-          for (let h = u; l(h); h += a) {
-            let m = n[t][h];
+          let i = this[t], o = t === "day" ? this.getLastDayOfMonth(this.year, this.month) : 0, u = this[t] + s, h = a === 1 ? (l) => l < n[t].length : (l) => l >= 0;
+          for (let l = u; h(l); l += a) {
+            let m = n[t][l];
             if (t === "day") {
-              if (h - s > o) continue;
-              m = this._matchDayValue(m, h - s, n, e);
+              if (l - s > o) continue;
+              m = this._matchDayValue(m, l - s, n, e);
             }
-            if (m) return this[t] = h - s, i !== this[t] ? 2 : 1;
+            if (m) return this[t] = l - s, i !== this[t] ? 2 : 1;
           }
           return 3;
         }
@@ -630,19 +637,19 @@ var RedkernSchedulerCore = (() => {
             }
             if (this.year >= 1e4) return null;
           }
-          let s = this.findNext(t, c[n][0], e, c[n][2]);
+          let s = this.findNext(t, d[n][0], e, d[n][2]);
           if (s > 1) {
             let a = n + 1;
-            for (; a < c.length; ) this[c[a][0]] = -c[a][2], a++;
+            for (; a < d.length; ) this[d[a][0]] = -d[a][2], a++;
             if (s === 3) {
-              if (this[c[n][1]]++, this[c[n][0]] = -c[n][2], this.apply(), n === 0 && !e.starYear) {
+              if (this[d[n][1]]++, this[d[n][0]] = -d[n][2], this.apply(), n === 0 && !e.starYear) {
                 for (; this.year >= 0 && this.year < e.year.length && e.year[this.year] === 0 && this.year < 1e4; ) this.year++;
                 if (this.year >= 1e4 || this.year >= e.year.length) return null;
               }
               return 0;
             } else if (this.apply()) return n - 1;
           }
-          return n += 1, n >= c.length ? this : (e.starYear ? this.year >= 3e3 : this.year >= 1e4) ? null : n;
+          return n += 1, n >= d.length ? this : (e.starYear ? this.year >= 3e3 : this.year >= 1e4) ? null : n;
         }
         increment(e, t, n) {
           return this.instantMs = void 0, this.instantFields = void 0, this.second += t.interval !== void 0 && t.interval > 1 && n ? t.interval : 1, this.ms = 0, this.apply(), this.recurse(e, t, 0);
@@ -673,31 +680,31 @@ var RedkernSchedulerCore = (() => {
             }
             if (this.year < 1) return null;
           }
-          let s = this.findPrevious(t, c[n][0], e, c[n][2]);
+          let s = this.findPrevious(t, d[n][0], e, d[n][2]);
           if (s > 1) {
             let a = n + 1;
-            for (; a < c.length; ) {
-              let i = c[a][0], o = c[a][2], u = this.getMaxPatternValue(i, e, o);
+            for (; a < d.length; ) {
+              let i = d[a][0], o = d[a][2], u = this.getMaxPatternValue(i, e, o);
               this[i] = u, a++;
             }
             if (s === 3) {
-              if (this[c[n][1]]--, n === 0) {
+              if (this[d[n][1]]--, n === 0) {
                 let u = this.getLastDayOfMonth(this.year, this.month);
                 this.day > u && (this.day = u);
               }
               if (n === 1) if (this.day <= 0) this.day = 1;
               else {
-                let u = this.year, l = this.month;
-                for (; l < 0; ) l += 12, u--;
-                for (; l > 11; ) l -= 12, u++;
-                let h = this.getLastDayOfMonth(u, l);
-                this.day > h && (this.day = h);
+                let u = this.year, h = this.month;
+                for (; h < 0; ) h += 12, u--;
+                for (; h > 11; ) h -= 12, u++;
+                let l = this.getLastDayOfMonth(u, h);
+                this.day > l && (this.day = l);
               }
               this.apply();
-              let i = c[n][0], o = c[n][2];
+              let i = d[n][0], o = d[n][2];
               if (this[i] = this.getMaxPatternValue(i, e, o), this.apply(), n === 0) {
-                let u = c[1][2], l = this.getMaxPatternValue("day", e, u);
-                l !== this.day && (this.day = l, this.hour = this.getMaxPatternValue("hour", e, c[2][2]), this.minute = this.getMaxPatternValue("minute", e, c[3][2]), this.second = this.getMaxPatternValue("second", e, c[4][2]));
+                let u = d[1][2], h = this.getMaxPatternValue("day", e, u);
+                h !== this.day && (this.day = h, this.hour = this.getMaxPatternValue("hour", e, d[2][2]), this.minute = this.getMaxPatternValue("minute", e, d[3][2]), this.second = this.getMaxPatternValue("second", e, d[4][2]));
               }
               if (n === 0 && !e.starYear) {
                 for (; this.year >= 0 && this.year < e.year.length && e.year[this.year] === 0; ) this.year--;
@@ -706,7 +713,7 @@ var RedkernSchedulerCore = (() => {
               return 0;
             } else if (this.apply()) return n - 1;
           }
-          return n += 1, n >= c.length ? this : this.year < 1 ? null : n;
+          return n += 1, n >= d.length ? this : this.year < 1 ? null : n;
         }
         getMaxPatternValue(e, t, n) {
           let s = t[e].length - 1 - n;
@@ -734,15 +741,15 @@ var RedkernSchedulerCore = (() => {
               return t.setFullYear(this.year, this.month, this.day), t.setHours(this.hour, this.minute, this.second, this.ms), t;
             }
             return new Date(this.year, this.month, this.day, this.hour, this.minute, this.second, this.ms);
-          } else return typeof this.tz == "number" ? new Date(g(this.year, this.month, this.day, this.hour, this.minute - this.tz, this.second, this.ms)) : P(T(this.year, this.month + 1, this.day, this.hour, this.minute, this.second, this.tz), false);
+          } else return typeof this.tz == "number" ? new Date(g(this.year, this.month, this.day, this.hour, this.minute - this.tz, this.second, this.ms)) : z(T(this.year, this.month + 1, this.day, this.hour, this.minute, this.second, this.tz), false);
         }
         getTime() {
           return this.getDate(false).getTime();
         }
         match(e, t) {
           if (!e.starYear && (this.year < 0 || this.year >= e.year.length || e.year[this.year] === 0)) return false;
-          for (let n = 0; n < c.length; n++) {
-            let s = c[n][0], a = c[n][2], i = this[s];
+          for (let n = 0; n < d.length; n++) {
+            let s = d[n][0], a = d[n][2], i = this[s];
             if (i + a < 0 || i + a >= e[s].length) return false;
             let o = e[s][i + a];
             if (s === "day" && (o = this._matchDayValue(o, i, e, t)), !o) return false;
@@ -750,14 +757,14 @@ var RedkernSchedulerCore = (() => {
           return true;
         }
       };
-      function Y(r) {
-        r === void 0 && (r = {}), delete r.name, r.legacyMode !== void 0 && r.domAndDow === void 0 ? r.domAndDow = !r.legacyMode : r.domAndDow === void 0 && (r.domAndDow = false), r.legacyMode = !r.domAndDow;
+      function J(r) {
+        r = { ...r }, delete r.name, r.legacyMode !== void 0 && r.domAndDow === void 0 ? r.domAndDow = !r.legacyMode : r.domAndDow === void 0 && (r.domAndDow = false), r.legacyMode = !r.domAndDow;
         let e = (n, s) => n === void 0 ? s : n;
         if (r.paused = e(r.paused, false), r.maxRuns = e(r.maxRuns, 1 / 0), r.catch = e(r.catch, false), r.unref = e(r.unref, false), r.mode = e(r.mode, "auto"), r.alternativeWeekdays = e(r.alternativeWeekdays, false), r.sloppyRanges = e(r.sloppyRanges, false), r.fixedTimeRule = e(r.fixedTimeRule, "single-value"), r.allowPast = e(r.allowPast, false), r.interval = r.interval === void 0 ? 0 : parseInt(r.interval.toString(), 10), r.utcOffset = r.utcOffset === void 0 ? void 0 : parseInt(r.utcOffset.toString(), 10), r.dayOffset = r.dayOffset === void 0 ? 0 : parseInt(r.dayOffset.toString(), 10), !["auto", "5-part", "6-part", "7-part", "5-or-6-parts", "6-or-7-parts"].includes(r.mode)) throw new Error("CronOptions: mode must be one of 'auto', '5-part', '6-part', '7-part', '5-or-6-parts', or '6-or-7-parts'.");
         if (!["single-value", "no-wildcard"].includes(r.fixedTimeRule)) throw new Error("CronOptions: fixedTimeRule must be one of 'single-value' or 'no-wildcard'.");
         r.timezone === "" && (r.timezone = void 0);
         let t = r.timezone ?? r.utcOffset;
-        if (r.startAt && (r.startAt = L(new f(r.startAt, t))), r.stopAt && (r.stopAt = L(new f(r.stopAt, t))), r.interval !== null) {
+        if (r.startAt && (r.startAt = B(new c(r.startAt, t))), r.stopAt && (r.stopAt = B(new c(r.stopAt, t))), r.interval !== null) {
           if (isNaN(r.interval)) throw new Error("CronOptions: Supplied value for interval is not a number");
           if (r.interval < 0) throw new Error("CronOptions: Supplied value for interval can not be negative");
         }
@@ -770,22 +777,117 @@ var RedkernSchedulerCore = (() => {
         if (r.dayOffset !== void 0 && r.dayOffset !== 0 && isNaN(r.dayOffset)) throw new Error("CronOptions: Invalid value passed for dayOffset, should be a number representing days to offset.");
         return r;
       }
-      function L(r) {
-        return r.ms ? (r.ms = 0, new f(new Date(r.getTime() + 1e3), r.tz)) : r;
+      function B(r) {
+        return r.ms ? (r.ms = 0, new c(new Date(r.getTime() + 1e3), r.tz)) : r;
       }
-      function C(r) {
+      function v(r) {
         return typeof r == "function";
       }
-      function $(r) {
-        return C(r);
+      function K(r) {
+        return v(r);
       }
-      function j(r) {
+      function G(r) {
         typeof Deno < "u" && typeof Deno.unrefTimer < "u" ? Deno.unrefTimer(r) : r && typeof r.unref < "u" && r.unref();
       }
-      var E = 1440 * 60 * 1e3;
-      var Z = 30 * 1e3;
-      var w = [];
-      var S = class {
+      var F = (r) => (r < 10 ? "0" : "") + r;
+      var M = { everyMinute: "Every minute", everySecond: "Every second", everyXMinutes: (r) => `every ${r} minutes`, everyXSeconds: (r) => `every ${r} seconds`, everyXHours: (r) => `of every ${r} hours`, everyXMonths: (r) => `every ${r} months`, everyXYears: (r) => `every ${r} years`, timeOfDay: (r, e, t) => `${F(r)}:${F(e)}` + (t === void 0 ? "" : `:${F(t)}`), atTime: (r) => `At ${r}`, atTimeAndEveryXSeconds: (r, e) => `At ${r}, every ${e} seconds`, atTimeAtSecond: (r, e) => `At ${r}, at second ${e}`, atPhrase: (r) => `At ${r}`, onPhrase: (r) => `on ${r}`, inPhrase: (r) => `in ${r}`, secondPhrase: (r) => `second ${r}`, minutePhrase: (r) => `minute ${r}`, minutePastEveryHourPhrase: (r) => `${r} past every hour`, hourPhrase: (r) => `of hour ${r}`, everyPastPhrase: (r, e) => `${r} past ${e}`, pastHourPhrase: (r) => `hour ${r}`, yearPhrase: (r) => `year ${r}`, dayPhrase: (r) => `day ${r}`, lastDayOfMonth: "the last day of the month", lastWeekdayOfMonth: "the last weekday of the month", weekdayNearestDay: (r) => `the weekday nearest day ${r}`, lastDayOfWeekOfMonth: (r) => `the last ${r} of the month`, nthDayOfWeekOfMonth: (r, e) => `the ${r}${["st", "nd", "rd"][r - 1] ?? "th"} ${e} of the month`, ifAlso: (r) => `(if it is also ${r})`, ifAlsoOneOf: (r) => `(if it is also one of: ${r})`, and: "and", serialAnd: ", and", or: "or", dayNames: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], monthNames: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] };
+      var Q = { everyMinute: "Varje minut", everySecond: "Varje sekund", everyXMinutes: (r) => `var ${r}:e minut`, everyXSeconds: (r) => `var ${r}:e sekund`, everyXHours: (r) => `var ${r}:e timme`, everyXMonths: (r) => `var ${r}:e m\xE5nad`, everyXYears: (r) => `var ${r}:e \xE5r`, timeOfDay: M.timeOfDay, atTime: (r) => `Klockan ${r}`, atTimeAndEveryXSeconds: (r, e) => `Klockan ${r}, var ${e}:e sekund`, atTimeAtSecond: (r, e) => `Klockan ${r}, p\xE5 sekund ${e}`, atPhrase: (r) => `Vid ${r}`, onPhrase: (r) => `p\xE5 ${r}`, inPhrase: (r) => `i ${r}`, secondPhrase: (r) => `sekund ${r}`, minutePhrase: (r) => `minut ${r}`, minutePastEveryHourPhrase: (r) => `${r} \xF6ver varje heltimme`, hourPhrase: (r) => `timme ${r}`, everyPastPhrase: (r, e) => `${r} under ${e}`, pastHourPhrase: (r) => `timme ${r}`, yearPhrase: (r) => `\xE5r ${r}`, dayPhrase: (r) => `dag ${r}`, lastDayOfMonth: "sista dagen i m\xE5naden", lastWeekdayOfMonth: "sista vardagen i m\xE5naden", weekdayNearestDay: (r) => `vardagen n\xE4rmast dag ${r}`, lastDayOfWeekOfMonth: (r) => `sista ${r} i m\xE5naden`, nthDayOfWeekOfMonth: (r, e) => `${["f\xF6rsta", "andra", "tredje", "fj\xE4rde", "femte"][r - 1]} ${e} i m\xE5naden`, ifAlso: (r) => `(om det ocks\xE5 \xE4r ${r})`, ifAlsoOneOf: (r) => `(om det ocks\xE5 \xE4r en av: ${r})`, and: "och", serialAnd: " och", or: "eller", dayNames: ["s\xF6ndag", "m\xE5ndag", "tisdag", "onsdag", "torsdag", "fredag", "l\xF6rdag"], monthNames: ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"] };
+      function C(r, e = 0, t = 0) {
+        let n = [];
+        for (let s = t; s < r.length; s++) r[s] && n.push(s + e);
+        return n;
+      }
+      function k(r, e, t, n) {
+        if (r.length < 3) return 0;
+        let s = r[1] - r[0];
+        if (s < 2) return 0;
+        let a = e;
+        for (; a < t; ) a += s;
+        for (let i of r) {
+          if (i !== a) return 0;
+          a += s;
+        }
+        return a > n ? s : 0;
+      }
+      function _(r, e) {
+        return r.length < 2 ? r[0] ?? "" : r.length === 2 ? `${r[0]} ${e.and} ${r[1]}` : `${r.slice(0, -1).join(", ")}${e.serialAnd} ${r[r.length - 1]}`;
+      }
+      function b(r, e) {
+        let t = [], n = 0;
+        for (; n < r.length; ) {
+          let s = n;
+          for (; s + 1 < r.length && r[s + 1] === r[s] + 1; ) s++;
+          if (s > n + 1) t.push(`${r[n]}-${r[s]}`);
+          else for (let a = n; a <= s; a++) t.push(String(r[a]));
+          n = s + 1;
+        }
+        return _(t, e);
+      }
+      function fe(r, e) {
+        let t = C(r.second), n = C(r.minute), s = C(r.hour), a = t.length === 60, i = n.length === 60, o = s.length === 24, u = t.length === 1 && t[0] === 0, h = k(t, 0, 0, 59), l = k(n, 0, 0, 59), m = k(s, 0, 0, 23);
+        if (a && i && o) return e.everySecond;
+        if (u && i && o) return e.everyMinute;
+        if (u && l && o) return e.atPhrase(e.everyXMinutes(l));
+        if (!a && s.length === 1 && n.length === 1) {
+          let y = e.timeOfDay(s[0], n[0]);
+          return u ? e.atTime(y) : h ? e.atTimeAndEveryXSeconds(y, h) : t.length === 1 ? e.atTime(e.timeOfDay(s[0], n[0], t[0])) : e.atTimeAtSecond(y, b(t, e));
+        }
+        if ((u || a) && i && !o) {
+          let y = a ? e.everySecond : e.everyMinute;
+          return m ? `${y}, ${e.everyXHours(m)}` : e.everyPastPhrase(y, e.pastHourPhrase(b(s, e)));
+        }
+        let f = [];
+        if (a ? f.push(e.everySecond) : u || f.push(h ? e.everyXSeconds(h) : e.secondPhrase(b(t, e))), l) f.push(e.everyXMinutes(l));
+        else if (!i) {
+          let y = e.minutePhrase(b(n, e));
+          f.push(o ? e.minutePastEveryHourPhrase(y) : y);
+        }
+        return o || f.push(m ? e.everyXHours(m) : e.hourPhrase(b(s, e))), f.length === 0 ? e.everyMinute : f.length > 1 && f[0] === e.everySecond ? f.join(", ") : e.atPhrase(f.join(", "));
+      }
+      function q(r, e) {
+        let t = [], n = C(r.day, 1);
+        n.length && t.push(e.dayPhrase(b(n, e))), r.lastDayOfMonth && t.push(e.lastDayOfMonth);
+        let s = C(r.nearestWeekdays, 1);
+        return s.length && t.push(e.weekdayNearestDay(b(s, e))), r.lastWeekday && t.push(e.lastWeekdayOfMonth), _(t, e);
+      }
+      function ce(r, e) {
+        let t = [], n = r.dayOfWeek.slice(0, 7), s = (o) => _(e.dayNames.filter((u, h) => o(n[h])), e), a = s((o) => o !== 63 && (o & 32) !== 0);
+        a && t.push(e.lastDayOfWeekOfMonth(a)), O.forEach((o, u) => {
+          let h = s((l) => l !== 63 && (l & o) !== 0);
+          h && t.push(e.nthDayOfWeekOfMonth(u + 1, h));
+        });
+        let i = s((o) => o === 63);
+        return i && t.push(i), t;
+      }
+      function de(r, e, t) {
+        if (r.starDOM && r.starDOW) return "";
+        if (r.starDOW) return t.onPhrase(q(r, t));
+        let n = ce(r, t), s = _(n, t);
+        if (r.starDOM) return t.onPhrase(s);
+        let a = t.onPhrase(q(r, t));
+        return e || r.useAndLogic ? `${a} ${n.length > 1 ? t.ifAlsoOneOf(s) : t.ifAlso(s)}` : `${a} ${t.or} ${s}`;
+      }
+      function me(r, e) {
+        let t = C(r.month, 1);
+        if (t.length === 12) return "";
+        let n = k(t, 1, 1, 12);
+        return n ? e.inPhrase(e.everyXMonths(n)) : e.inPhrase(_(t.map((s) => e.monthNames[s - 1]), e));
+      }
+      function ye(r, e) {
+        if (r.starYear) return "";
+        let t = C(r.year, 0, 1);
+        if (t.length === 9999) return "";
+        let n = k(t, 0, 1, 9999);
+        return n ? e.inPhrase(e.everyXYears(n)) : e.inPhrase(e.yearPhrase(b(t, e)));
+      }
+      function ee(r, e, t = M) {
+        let n = [fe(r, t), de(r, e, t), me(r, t), ye(r, t)].filter((s) => s).join(", ");
+        return n ? n.charAt(0).toUpperCase() + n.slice(1) + "." : "";
+      }
+      var Y = 1440 * 60 * 1e3;
+      var te = 30 * 1e3;
+      var N = [];
+      var j = class {
         constructor(e, t, n) {
           __publicField(this, "name");
           __publicField(this, "options");
@@ -793,21 +895,21 @@ var RedkernSchedulerCore = (() => {
           __publicField(this, "fn");
           __publicField(this, "_startAtRoundingMs", 0);
           let s, a;
-          if (C(t)) a = t;
+          if (v(t)) a = t;
           else if (typeof t == "object") s = t;
           else if (t !== void 0) throw new Error("Cron: Invalid argument passed for optionsIn. Should be one of function, or object (options).");
-          if (C(n)) a = n;
+          if (v(n)) a = n;
           else if (typeof n == "object") s = n;
           else if (n !== void 0) throw new Error("Cron: Invalid argument passed for funcIn. Should be one of function, or object (options).");
           this.name = s?.name;
           let i = s?.startAt;
-          this.options = Y(s), i && this._startAt && (this._startAtRoundingMs = this._startAt.getTime() - new f(i, this.getTz()).getTime());
+          this.options = J(s), i && this._startAt && (this._startAtRoundingMs = this._startAt.getTime() - new c(i, this.getTz()).getTime());
           let o = !!e && (e instanceof Date || typeof e == "string" && e.indexOf(":") > 0);
-          if (this._states = { kill: false, blocking: false, previousRun: void 0, currentRun: void 0, once: void 0, currentTimeout: void 0, maxRuns: s ? s.maxRuns : void 0, paused: s ? s.paused : false, pattern: o ? new b("* * * * *", void 0, { mode: "auto" }) : new b(e, this.options.timezone, { mode: this.options.mode, alternativeWeekdays: this.options.alternativeWeekdays, sloppyRanges: this.options.sloppyRanges, fixedTimeRule: this.options.fixedTimeRule }) }, o && (this._states.once = new f(e, this.getTz())), this.name) {
-            if (w.find((l) => l.name === this.name)) throw new Error("Cron: Tried to initialize new named job '" + this.name + "', but name already taken.");
-            w.push(this);
+          if (this._states = { kill: false, blocking: false, previousRun: void 0, currentRun: void 0, once: void 0, currentTimeout: void 0, maxRuns: s ? this.options.maxRuns : void 0, paused: this.options.paused, pattern: o ? new D("* * * * *", void 0, { mode: "auto" }) : new D(e, this.options.timezone, { mode: this.options.mode, alternativeWeekdays: this.options.alternativeWeekdays, sloppyRanges: this.options.sloppyRanges, fixedTimeRule: this.options.fixedTimeRule }) }, o && (this._states.once = new c(e, this.getTz())), this.name) {
+            if (N.find((h) => h.name === this.name)) throw new Error("Cron: Tried to initialize new named job '" + this.name + "', but name already taken.");
+            N.push(this);
           }
-          return a !== void 0 && $(a) && (this.fn = a, this.schedule()), this;
+          return a !== void 0 && K(a) && (this.fn = a, this.schedule()), this;
         }
         getTz() {
           return this.options.timezone ?? this.options.utcOffset;
@@ -817,7 +919,7 @@ var RedkernSchedulerCore = (() => {
           return t ? new Date(e.getTime() + t) : e;
         }
         _offsetMs() {
-          return (this.options.dayOffset ?? 0) * E;
+          return (this.options.dayOffset ?? 0) * Y;
         }
         get _startAt() {
           return this.options.startAt;
@@ -834,7 +936,7 @@ var RedkernSchedulerCore = (() => {
           return s ? this.applyDayOffset(s.getDate(false)) : null;
         }
         _shift(e) {
-          if (e != null) return new f(new Date(this._toMs(e) - this._offsetMs()), this.getTz());
+          if (e != null) return new c(new Date(this._toMs(e) - this._offsetMs()), this.getTz());
         }
         nextRun(e) {
           return this._nextTarget(e, /* @__PURE__ */ new Date());
@@ -848,7 +950,7 @@ var RedkernSchedulerCore = (() => {
           return this._enumerateRuns(e, t || void 0, "previous");
         }
         enumerate(e) {
-          return new R(this, e);
+          return new W(this, e);
         }
         _enumerateRuns(e, t, n) {
           let s = [], a = /* @__PURE__ */ new Date(), i = t;
@@ -861,16 +963,19 @@ var RedkernSchedulerCore = (() => {
         }
         match(e) {
           if (this._states.once) {
-            let n = new f(e, this.getTz());
+            let n = new c(e, this.getTz());
             n.ms = 0;
-            let s = new f(this._states.once, this.getTz());
+            let s = new c(this._states.once, this.getTz());
             return s.ms = 0, n.getTime() === s.getTime();
           }
-          let t = new f(e, this.getTz());
+          let t = new c(e, this.getTz());
           return t.ms = 0, t.match(this._states.pattern, this.options);
         }
         getPattern() {
           if (!this._states.once) return this._states.pattern ? this._states.pattern.pattern : void 0;
+        }
+        describe(e = M) {
+          if (!(this._states.once || !this._states.pattern)) return ee(this._states.pattern, !!this.options.domAndDow, e);
         }
         getOnce() {
           return this._states.once ? this._states.once.getDate() : null;
@@ -896,8 +1001,8 @@ var RedkernSchedulerCore = (() => {
         }
         stop() {
           this._states.kill = true, this._states.currentTimeout && clearTimeout(this._states.currentTimeout);
-          let e = w.indexOf(this);
-          e >= 0 && w.splice(e, 1);
+          let e = N.indexOf(this);
+          e >= 0 && N.splice(e, 1);
         }
         pause() {
           return this._states.paused = true, !this._states.kill;
@@ -914,15 +1019,15 @@ var RedkernSchedulerCore = (() => {
           let n = t ?? /* @__PURE__ */ new Date(), s = this._nextTarget(void 0, n), a = s ? s.getTime() - n.getTime() : null, i = this._states.currentRun;
           i && i.getTime() > n.getTime() && (i = void 0);
           let o = this._nextTarget(i, n);
-          return a === null || isNaN(a) || o === null ? this : (a > Z && (a = Z), a < 0 && (a = this._states.paused ? 1e3 : 0), this._states.currentTimeout = setTimeout(() => this._checkTrigger(o), a), this._states.currentTimeout && this.options.unref && j(this._states.currentTimeout), this);
+          return a === null || isNaN(a) || o === null ? this : (a > te && (a = te), a < 0 && (a = this._states.paused ? 1e3 : 0), this._states.currentTimeout = setTimeout(() => this._checkTrigger(o), a), this._states.currentTimeout && this.options.unref && G(this._states.currentTimeout), this);
         }
         async _trigger(e = /* @__PURE__ */ new Date()) {
-          this._states.blocking = true, this._states.currentRun = new f(e, this.getTz());
+          this._states.blocking = true, this._states.currentRun = new c(e, this.getTz());
           try {
             if (this.options.catch) try {
               this.fn !== void 0 && await this.fn(this, this.options.context);
             } catch (t) {
-              if (C(this.options.catch)) try {
+              if (v(this.options.catch)) try {
                 Promise.resolve(this.options.catch(t, this)).catch(() => {
                 });
               } catch {
@@ -930,7 +1035,7 @@ var RedkernSchedulerCore = (() => {
             }
             else this.fn !== void 0 && await this.fn(this, this.options.context);
           } finally {
-            this._states.previousRun = new f(e, this.getTz()), this._states.blocking = false;
+            this._states.previousRun = new c(e, this.getTz()), this._states.blocking = false;
           }
         }
         async trigger() {
@@ -941,29 +1046,29 @@ var RedkernSchedulerCore = (() => {
         }
         _checkTrigger(e) {
           let t = /* @__PURE__ */ new Date(), n = !this._states.paused && t.getTime() >= e.getTime(), s = this._states.blocking && this.options.protect;
-          n && !s ? (this._states.maxRuns !== void 0 && this._states.maxRuns--, this._trigger(t)) : n && s && C(this.options.protect) && setTimeout(() => this.options.protect(this), 0), this._schedule(void 0, n ? void 0 : t);
+          n && !s ? (this._states.maxRuns !== void 0 && this._states.maxRuns--, this._trigger(t)) : n && s && v(this.options.protect) && setTimeout(() => this.options.protect(this), 0), this._schedule(void 0, n ? void 0 : t);
         }
         _next(e, t, n) {
           let s = n ? n.startAt : this._startAt, a = n ? n.stopAt : this._stopAt, i = !!e, o = !!(e || this._states.currentRun), u = false;
           !e && s && this.options.interval && (e = this._calculatePreviousRun(s, t), e && (o = true), u = !e);
-          let l = e ?? t ?? /* @__PURE__ */ new Date(), h = this._toMs(l);
-          e = new f(l, this.getTz()), s && h < s.getTime() && (e = u ? s : new f(new Date(s.getTime() - 1e3), this.getTz()), h = e.getTime());
-          let m = this._states.once || new f(e, this.getTz());
-          if (!u && m !== this._states.once && (m = this._findOccurrence(e, h, 1, o)), this._states.once) {
-            let d = this._states.once.getTime(), p = h - d;
-            if (s && d < s.getTime() - this._startAtRoundingMs || this._states.currentRun && this.applyDayOffset(this._states.once.getDate()).getTime() <= this._states.currentRun.getTime() || (i ? p >= 0 : p > 1e3 && !this.options.allowPast)) return null;
+          let h = e ?? t ?? /* @__PURE__ */ new Date(), l = this._toMs(h);
+          e = new c(h, this.getTz()), s && l < s.getTime() && (e = u ? s : new c(new Date(s.getTime() - 1e3), this.getTz()), l = e.getTime());
+          let m = this._states.once || new c(e, this.getTz());
+          if (!u && m !== this._states.once && (m = this._findOccurrence(e, l, 1, o)), this._states.once) {
+            let f = this._states.once.getTime(), y = l - f;
+            if (s && f < s.getTime() - this._startAtRoundingMs || this._states.currentRun && this.applyDayOffset(this._states.once.getDate()).getTime() <= this._states.currentRun.getTime() || (i ? y >= 0 : y > 1e3 && !this.options.allowPast)) return null;
           }
           return m === null || this._states.maxRuns !== void 0 && this._states.maxRuns <= 0 || this._states.kill || a && m.getTime() >= a.getTime() ? null : m;
         }
         _previous(e, t) {
           let n = this._toMs(e ?? /* @__PURE__ */ new Date());
           if (t.stopAt && n > t.stopAt.getTime() && (n = t.stopAt.getTime()), this._states.once) return this._states.once.getTime() < n ? this._states.once : null;
-          let s = this._findOccurrence(new f(new Date(n), this.getTz()), n, -1);
+          let s = this._findOccurrence(new c(new Date(n), this.getTz()), n, -1);
           return s === null || t.startAt && s.getTime() < t.startAt.getTime() ? null : s;
         }
         _toMs(e) {
           if (e instanceof Date) return e.getTime();
-          let t = new f(e, this.getTz());
+          let t = new c(e, this.getTz());
           return t.getTime() + (typeof t.tz == "string" ? t.ms : 0);
         }
         _findOccurrence(e, t, n, s = false) {
@@ -971,54 +1076,54 @@ var RedkernSchedulerCore = (() => {
           if (a > 1 && (n === -1 || s)) {
             t += (a - 1) * 1e3 * n;
             let m = new Date(t);
-            if (isNaN(m.getTime()) || (e = new f(m, this.getTz()), !(e.year >= 1 && e.year <= 9999))) return null;
+            if (isNaN(m.getTime()) || (e = new c(m, this.getTz()), !(e.year >= 1 && e.year <= 9999))) return null;
             s = false;
           }
           let i = this._walk(e, t, n, s), o = this.getTz();
-          if (this._states.pattern.isFixedTime && n === 1 || typeof o == "number" || I(t, o) !== (n === 1 ? "earlier" : "later")) return i;
-          let u = Math.floor(t / 1e3) * 1e3, l = n === 1 ? M(u, u + E, o) : M(u - E, u, o) - 1e3;
-          if (i && (l - i.getTime()) * n > 0) return i;
-          let h = this._walk(new f(new Date(l), o), l - n, n, false, true);
-          return !i || !h ? i ?? h : (i.getTime() - h.getTime()) * n > 0 ? h : i;
+          if (this._states.pattern.isFixedTime && n === 1 || typeof o == "number" || Z(t, o) !== (n === 1 ? "earlier" : "later")) return i;
+          let u = Math.floor(t / 1e3) * 1e3, h = n === 1 ? S(u, u + Y, o) : S(u - Y, u, o) - 1e3;
+          if (i && (h - i.getTime()) * n > 0) return i;
+          let l = this._walk(new c(new Date(h), o), h - n, n, false, true);
+          return !i || !l ? i ?? l : (i.getTime() - l.getTime()) * n > 0 ? l : i;
         }
         _walk(e, t, n, s, a = false) {
-          let i = this._states.pattern, o = (l, h) => n === 1 ? l.increment(i, this.options, h) : l.decrement(i, this.options, h), u = new f(e, this.getTz());
+          let i = this._states.pattern, o = (h, l) => n === 1 ? h.increment(i, this.options, l) : h.decrement(i, this.options, l), u = new c(e, this.getTz());
           for ((!a || !u.match(i, this.options)) && (u = o(u, s)); u; ) {
-            let l = this._runAt(u, t, n);
-            if (l) return new f(l, this.getTz());
+            let h = this._runAt(u, t, n);
+            if (h) return new c(h, this.getTz());
             u = o(u, false);
           }
           return null;
         }
         _runAt(e, t, n) {
-          let s = (d) => (d.getTime() - t) * n > 0, a = e.tz;
+          let s = (f) => (f.getTime() - t) * n > 0, a = e.tz;
           if (typeof a == "number") {
-            let d = e.getDate();
-            return s(d) ? d : null;
+            let f = e.getDate();
+            return s(f) ? f : null;
           }
-          let i = T(e.year, e.month + 1, e.day, e.hour, e.minute, e.second, a), o = k(i), u = this._states.pattern.isFixedTime;
+          let i = T(e.year, e.month + 1, e.day, e.hour, e.minute, e.second, a), o = E(i), u = this._states.pattern.isFixedTime;
           if (o.kind === "single") return s(o.date) ? o.date : null;
           if (o.kind === "ambiguous") {
-            let { earlier: d, later: p } = o;
-            return (u ? [d] : n === 1 ? [d, p] : [p, d]).find(s) ?? null;
+            let { earlier: f, later: y } = o;
+            return (u ? [f] : n === 1 ? [f, y] : [y, f]).find(s) ?? null;
           }
           if (!u) return null;
-          let l = new Date(M(o.before.getTime(), o.after.getTime(), a)), h = y(l, a);
-          return h.y === i.y && h.m === i.m && h.d === i.d && s(l) ? l : null;
+          let h = new Date(S(o.before.getTime(), o.after.getTime(), a)), l = p(h, a);
+          return l.y === i.y && l.m === i.m && l.d === i.d && s(h) ? h : null;
         }
         _calculatePreviousRun(e, t) {
-          let n = new f(t, this.getTz()).getTime();
+          let n = new c(t, this.getTz()).getTime();
           if (e.getTime() > n) return;
           let s = this.options.interval * 1e3, a = e;
           for (; a.getTime() + s <= n; ) {
             let i = this._findOccurrence(a, a.getTime(), 1, true);
-            if (i === null) break;
+            if (i === null || i.getTime() > n) break;
             a = i;
           }
           return a;
         }
       };
-      var R = class {
+      var W = class {
         constructor(e, t) {
           __publicField(this, "cron");
           __publicField(this, "cursor");
@@ -1392,6 +1497,22 @@ var RedkernSchedulerCore = (() => {
                 Object.defineProperty(exports2, "__esModule", { value: true });
                 exports2.CronParser = void 0;
                 var rangeValidator_1 = __webpack_require__2(9515);
+                var DAYS = { SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6 };
+                var MONTHS = {
+                  JAN: 1,
+                  FEB: 2,
+                  MAR: 3,
+                  APR: 4,
+                  MAY: 5,
+                  JUN: 6,
+                  JUL: 7,
+                  AUG: 8,
+                  SEP: 9,
+                  OCT: 10,
+                  NOV: 11,
+                  DEC: 12
+                };
+                var STEP_RANGE_THROUGH = { 4: "12", 5: "6", 6: "9999" };
                 var CronParser = (function() {
                   function CronParser2(expression, dayOfWeekStartIndexZero, monthStartIndexZero) {
                     if (dayOfWeekStartIndexZero === void 0) {
@@ -1419,6 +1540,23 @@ var RedkernSchedulerCore = (() => {
                     }
                     this.normalize(parsed);
                     this.validate(parsed);
+                    var hasWildcardItem = function(part2) {
+                      return part2.indexOf(",") > -1 && part2.split(",").indexOf("*") > -1;
+                    };
+                    for (var _i = 0, _b = [
+                      [3, 5],
+                      [5, 3]
+                    ]; _i < _b.length; _i++) {
+                      var _c = _b[_i], part = _c[0], otherPart = _c[1];
+                      if (hasWildcardItem(parsed[part]) && parsed[part][0] !== "*" && parsed[otherPart][0] !== "*") {
+                        parsed[otherPart] = "*";
+                      }
+                    }
+                    for (var i = 0; i < parsed.length; i++) {
+                      if (hasWildcardItem(parsed[i])) {
+                        parsed[i] = "*";
+                      }
+                    }
                     return parsed;
                   };
                   CronParser2.prototype.parseSpecial = function(expression) {
@@ -1429,8 +1567,7 @@ var RedkernSchedulerCore = (() => {
                       "@weekly": "0 0 * * SUN",
                       "@daily": "0 0 * * *",
                       "@midnight": "0 0 * * *",
-                      "@hourly": "0 * * * *",
-                      "@reboot": "@reboot"
+                      "@hourly": "0 * * * *"
                     };
                     var special = specialExpressions[expression];
                     if (!special) {
@@ -1457,9 +1594,11 @@ var RedkernSchedulerCore = (() => {
                         if (arrayElement.length === 0) {
                           arrayElement.push("*");
                         }
-                        arrayElement.sort(function(a, b) {
-                          return a !== null && b !== null ? a - b : 0;
-                        });
+                        if (arrayElement.indexOf("*") === -1) {
+                          arrayElement.sort(function(a, b) {
+                            return a !== null && b !== null ? a - b : 0;
+                          });
+                        }
                         parsed[i] = arrayElement.map(function(item) {
                           return item !== null ? item.toString() : "";
                         }).join(",");
@@ -1471,7 +1610,7 @@ var RedkernSchedulerCore = (() => {
                       parsed.unshift("");
                       parsed.push("");
                     } else if (parsed.length == 6) {
-                      var isYearWithNoSecondsPart = /\d{4}$/.test(parsed[5]) || parsed[4] == "?" || parsed[2] == "?";
+                      var isYearWithNoSecondsPart = /\d{4}/.test(parsed[5]) || parsed[4] == "?" || parsed[2] == "?";
                       if (isYearWithNoSecondsPart) {
                         parsed.unshift("");
                       } else {
@@ -1490,23 +1629,24 @@ var RedkernSchedulerCore = (() => {
                     expressionParts[3] = expressionParts[3].replace("?", "*");
                     expressionParts[5] = expressionParts[5].replace("?", "*");
                     expressionParts[2] = expressionParts[2].replace("?", "*");
-                    if (expressionParts[0].indexOf("0/") == 0) {
-                      expressionParts[0] = expressionParts[0].replace("0/", "*/");
+                    for (var i = 0; i <= 2; i++) {
+                      expressionParts[i] = expressionParts[i].replace(/(^|\D)0+(?=\d)/g, "$1");
                     }
-                    if (expressionParts[1].indexOf("0/") == 0) {
-                      expressionParts[1] = expressionParts[1].replace("0/", "*/");
+                    var firstValueSteps = { 0: "0/", 1: "0/", 2: "0/", 3: "1/", 6: "1/" };
+                    if (!this.monthStartIndexZero) {
+                      firstValueSteps[4] = "1/";
                     }
-                    if (expressionParts[2].indexOf("0/") == 0) {
-                      expressionParts[2] = expressionParts[2].replace("0/", "*/");
+                    for (var _i = 0, _a = Object.keys(firstValueSteps).map(Number); _i < _a.length; _i++) {
+                      var index = _a[_i];
+                      if (expressionParts[index].indexOf(firstValueSteps[index]) == 0) {
+                        expressionParts[index] = expressionParts[index].replace(firstValueSteps[index], "*/");
+                      }
                     }
-                    if (expressionParts[3].indexOf("1/") == 0) {
-                      expressionParts[3] = expressionParts[3].replace("1/", "*/");
-                    }
-                    if (!this.monthStartIndexZero && expressionParts[4].indexOf("1/") == 0) {
-                      expressionParts[4] = expressionParts[4].replace("1/", "*/");
-                    }
-                    if (expressionParts[6].indexOf("1/") == 0) {
-                      expressionParts[6] = expressionParts[6].replace("1/", "*/");
+                    expressionParts[5] = expressionParts[5].replace(/(^|[^#/\d])0+(?=\d)/g, "$1");
+                    if (this.dayOfWeekStartIndexZero) {
+                      expressionParts[5] = expressionParts[5].split(",").map(function(item) {
+                        return item.replace(/^0-7(?=\/|$)/, "0-6");
+                      }).join(",");
                     }
                     expressionParts[5] = expressionParts[5].replace(/(^\d+)|([^#/\s\d]\d+)/g, function(t) {
                       var dowDigits = t.replace(/\D/, "");
@@ -1523,49 +1663,26 @@ var RedkernSchedulerCore = (() => {
                     expressionParts[5] = expressionParts[5].split(",").map(function(item) {
                       return item == "L" ? "6" : item;
                     }).join(",");
-                    if (expressionParts[3] == "?") {
-                      expressionParts[3] = "*";
-                    }
                     var weekdayOffsetRegex = /^\d{1,2}W[+-]\d{1,2}$/;
                     if (expressionParts[3].indexOf("W") > -1 && (expressionParts[3].indexOf(",") > -1 || /[-+]/.test(expressionParts[3])) && !weekdayOffsetRegex.test(expressionParts[3])) {
                       throw new Error("The 'W' character can be specified only when the day-of-month is a single day, not a range or list of days.");
                     }
-                    var days = {
-                      SUN: 0,
-                      MON: 1,
-                      TUE: 2,
-                      WED: 3,
-                      THU: 4,
-                      FRI: 5,
-                      SAT: 6
-                    };
-                    for (var day in days) {
-                      expressionParts[5] = expressionParts[5].replace(new RegExp(day, "gi"), days[day].toString());
+                    for (var day in DAYS) {
+                      expressionParts[5] = expressionParts[5].replace(new RegExp(day, "gi"), DAYS[day].toString());
                     }
+                    expressionParts[5] = expressionParts[5].split(",").filter(function(item, index2, items) {
+                      return item === "" || items.indexOf(item) === index2;
+                    }).join(",");
                     expressionParts[4] = expressionParts[4].replace(/(^\d{1,2})|([^#/\s\d]\d{1,2})/g, function(t) {
-                      var dowDigits = t.replace(/\D/, "");
-                      var dowDigitsAdjusted = dowDigits;
+                      var monthDigits = t.replace(/\D/, "");
+                      var monthDigitsAdjusted = monthDigits;
                       if (_this.monthStartIndexZero) {
-                        dowDigitsAdjusted = (parseInt(dowDigits) + 1).toString();
+                        monthDigitsAdjusted = (parseInt(monthDigits) + 1).toString();
                       }
-                      return t.replace(dowDigits, dowDigitsAdjusted);
+                      return t.replace(monthDigits, monthDigitsAdjusted);
                     });
-                    var months = {
-                      JAN: 1,
-                      FEB: 2,
-                      MAR: 3,
-                      APR: 4,
-                      MAY: 5,
-                      JUN: 6,
-                      JUL: 7,
-                      AUG: 8,
-                      SEP: 9,
-                      OCT: 10,
-                      NOV: 11,
-                      DEC: 12
-                    };
-                    for (var month in months) {
-                      expressionParts[4] = expressionParts[4].replace(new RegExp(month, "gi"), months[month].toString());
+                    for (var month in MONTHS) {
+                      expressionParts[4] = expressionParts[4].replace(new RegExp(month, "gi"), MONTHS[month].toString());
                     }
                     if (expressionParts[0] == "0") {
                       expressionParts[0] = "";
@@ -1582,26 +1699,10 @@ var RedkernSchedulerCore = (() => {
                       if (expressionParts[i] == "*/1") {
                         expressionParts[i] = "*";
                       }
-                      if (expressionParts[i].indexOf("/") > -1 && !/^\*|\-|\,/.test(expressionParts[i])) {
-                        var stepRangeThrough = null;
-                        switch (i) {
-                          case 4:
-                            stepRangeThrough = "12";
-                            break;
-                          case 5:
-                            stepRangeThrough = "6";
-                            break;
-                          case 6:
-                            stepRangeThrough = "9999";
-                            break;
-                          default:
-                            stepRangeThrough = null;
-                            break;
-                        }
-                        if (stepRangeThrough !== null) {
-                          var parts = expressionParts[i].split("/");
-                          expressionParts[i] = "".concat(parts[0], "-").concat(stepRangeThrough, "/").concat(parts[1]);
-                        }
+                      var stepRangeThrough = STEP_RANGE_THROUGH[i];
+                      if (stepRangeThrough && expressionParts[i].indexOf("/") > -1 && !/^\*|\-|\,/.test(expressionParts[i])) {
+                        var parts = expressionParts[i].split("/");
+                        expressionParts[i] = "".concat(parts[0], "-").concat(stepRangeThrough, "/").concat(parts[1]);
                       }
                     }
                   };
@@ -1639,15 +1740,28 @@ var RedkernSchedulerCore = (() => {
               },
               /***/
               8333(__unused_webpack_module, exports2, __webpack_require__2) {
+                var __assign = this && this.__assign || function() {
+                  __assign = Object.assign || function(t) {
+                    for (var s, i = 1, n = arguments.length; i < n; i++) {
+                      s = arguments[i];
+                      for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                        t[p] = s[p];
+                    }
+                    return t;
+                  };
+                  return __assign.apply(this, arguments);
+                };
                 Object.defineProperty(exports2, "__esModule", { value: true });
                 exports2.ExpressionDescriptor = void 0;
                 var stringUtilities_1 = __webpack_require__2(1823);
                 var cronParser_1 = __webpack_require__2(6949);
+                var en_1 = __webpack_require__2(9486);
+                var english2 = new en_1.en();
                 var ExpressionDescriptor = (function() {
                   function ExpressionDescriptor2(expression, options) {
                     this.expression = expression;
                     this.options = options;
-                    this.expressionParts = new Array(5);
+                    this.expressionParts = [];
                     if (!this.options.locale && ExpressionDescriptor2.defaultLocale) {
                       this.options.locale = ExpressionDescriptor2.defaultLocale;
                     }
@@ -1673,11 +1787,7 @@ var RedkernSchedulerCore = (() => {
                       locale,
                       logicalAndDayFields
                     };
-                    if (options.tzOffset) {
-                      console.warn("'tzOffset' option has been deprecated and is no longer supported.");
-                    }
-                    var descripter = new ExpressionDescriptor2(expression, options);
-                    return descripter.getFullDescription();
+                    return new ExpressionDescriptor2(expression, options).getFullDescription();
                   };
                   ExpressionDescriptor2.initialize = function(localesLoader, defaultLocale) {
                     if (defaultLocale === void 0) {
@@ -1694,7 +1804,7 @@ var RedkernSchedulerCore = (() => {
                       var parser = new cronParser_1.CronParser(this.expression, this.options.dayOfWeekStartIndexZero, this.options.monthStartIndexZero);
                       this.expressionParts = parser.parse();
                       if (this.expressionParts[0] === "@reboot") {
-                        return ((_b = (_a = this.i18n).atReboot) === null || _b === void 0 ? void 0 : _b.call(_a)) || "Run once, at startup";
+                        return ((_b = (_a = this.i18n).atReboot) === null || _b === void 0 ? void 0 : _b.call(_a)) || english2.atReboot();
                       }
                       var timeSegment = this.getTimeOfDayDescription();
                       var dayOfMonthDesc = this.getDayOfMonthDescription();
@@ -1703,7 +1813,7 @@ var RedkernSchedulerCore = (() => {
                       var yearDesc = this.getYearDescription();
                       description += timeSegment + dayOfMonthDesc + dayOfWeekDesc + monthDesc + yearDesc;
                       description = this.transformVerbosity(description, !!this.options.verbose);
-                      description = description.charAt(0).toLocaleUpperCase() + description.substr(1);
+                      description = description.charAt(0).toLocaleUpperCase() + description.substring(1);
                     } catch (ex) {
                       if (!this.options.throwExceptionOnParseError) {
                         description = this.i18n.anErrorOccuredWhenGeneratingTheExpressionD();
@@ -1720,7 +1830,7 @@ var RedkernSchedulerCore = (() => {
                     var description = "";
                     if (!stringUtilities_1.StringUtilities.containsAny(minuteExpression, ExpressionDescriptor2.specialCharacters) && !stringUtilities_1.StringUtilities.containsAny(hourExpression, ExpressionDescriptor2.specialCharacters) && !stringUtilities_1.StringUtilities.containsAny(secondsExpression, ExpressionDescriptor2.specialCharacters)) {
                       description += this.i18n.atSpace() + this.formatTime(hourExpression, minuteExpression, secondsExpression);
-                    } else if (!secondsExpression && minuteExpression.indexOf("-") > -1 && !(minuteExpression.indexOf(",") > -1) && !(minuteExpression.indexOf("/") > -1) && !stringUtilities_1.StringUtilities.containsAny(hourExpression, ExpressionDescriptor2.specialCharacters)) {
+                    } else if (!secondsExpression && minuteExpression.indexOf("-") > -1 && !(minuteExpression.indexOf(",") > -1) && !(minuteExpression.indexOf("/") > -1) && !stringUtilities_1.StringUtilities.containsAny(hourExpression, ExpressionDescriptor2.specialCharacters) && parseInt(minuteExpression.split("-")[0]) <= parseInt(minuteExpression.split("-")[1])) {
                       var minuteParts = minuteExpression.split("-");
                       description += stringUtilities_1.StringUtilities.format(this.i18n.everyMinuteBetweenX0AndX1(), this.formatTime(hourExpression, minuteParts[0], ""), this.formatTime(hourExpression, minuteParts[1], ""));
                     } else if (!secondsExpression && hourExpression.indexOf(",") > -1 && hourExpression.indexOf("-") == -1 && hourExpression.indexOf("/") == -1 && !stringUtilities_1.StringUtilities.containsAny(minuteExpression, ExpressionDescriptor2.specialCharacters)) {
@@ -1759,36 +1869,45 @@ var RedkernSchedulerCore = (() => {
                   };
                   ExpressionDescriptor2.prototype.getSecondsDescription = function() {
                     var _this = this;
-                    var description = this.getSegmentDescription(this.expressionParts[0], this.i18n.everySecond(), function(s) {
-                      return s;
-                    }, function(s) {
-                      return stringUtilities_1.StringUtilities.format(_this.i18n.everyX0Seconds(s), s);
-                    }, function(s) {
-                      return _this.i18n.secondsX0ThroughX1PastTheMinute();
-                    }, function(s) {
-                      return s == "0" ? "" : parseInt(s) < 20 ? _this.i18n.atX0SecondsPastTheMinute(s) : _this.i18n.atX0SecondsPastTheMinuteGt20() || _this.i18n.atX0SecondsPastTheMinute(s);
-                    }, { min: 0, max: 59 });
-                    return description;
+                    return this.getSegmentDescription(this.expressionParts[0], {
+                      all: this.i18n.everySecond(),
+                      single: function(s) {
+                        return s;
+                      },
+                      increment: function(s) {
+                        return stringUtilities_1.StringUtilities.format(_this.i18n.everyX0Seconds(s), s);
+                      },
+                      range: function() {
+                        return _this.i18n.secondsX0ThroughX1PastTheMinute();
+                      },
+                      format: function(s) {
+                        var _a, _b;
+                        return s == "0" ? "" : parseInt(s) < 20 ? _this.i18n.atX0SecondsPastTheMinute(s) : ((_b = (_a = _this.i18n).atX0SecondsPastTheMinuteGt20) === null || _b === void 0 ? void 0 : _b.call(_a)) || _this.i18n.atX0SecondsPastTheMinute(s);
+                      },
+                      bounds: { min: 0, max: 59 }
+                    });
                   };
                   ExpressionDescriptor2.prototype.getMinutesDescription = function() {
                     var _this = this;
                     var secondsExpression = this.expressionParts[0];
                     var hourExpression = this.expressionParts[2];
-                    var description = this.getSegmentDescription(this.expressionParts[1], this.i18n.everyMinute(), function(s) {
-                      return s;
-                    }, function(s) {
-                      return stringUtilities_1.StringUtilities.format(_this.i18n.everyX0Minutes(s), s);
-                    }, function(s) {
-                      return _this.i18n.minutesX0ThroughX1PastTheHour();
-                    }, function(s) {
-                      var _a, _b;
-                      try {
-                        return s == "0" && hourExpression.indexOf("/") == -1 && secondsExpression == "" ? _this.i18n.everyHour() : s == "0" ? ((_b = (_a = _this.i18n).onTheHour) === null || _b === void 0 ? void 0 : _b.call(_a)) || _this.i18n.atX0MinutesPastTheHour(s) : parseInt(s) < 20 ? _this.i18n.atX0MinutesPastTheHour(s) : _this.i18n.atX0MinutesPastTheHourGt20() || _this.i18n.atX0MinutesPastTheHour(s);
-                      } catch (e) {
-                        return _this.i18n.atX0MinutesPastTheHour(s);
-                      }
-                    }, { min: 0, max: 59 });
-                    return description;
+                    return this.getSegmentDescription(this.expressionParts[1], {
+                      all: this.i18n.everyMinute(),
+                      single: function(s) {
+                        return s;
+                      },
+                      increment: function(s) {
+                        return stringUtilities_1.StringUtilities.format(_this.i18n.everyX0Minutes(s), s);
+                      },
+                      range: function() {
+                        return _this.i18n.minutesX0ThroughX1PastTheHour();
+                      },
+                      format: function(s) {
+                        var _a, _b, _c, _d;
+                        return s == "0" && hourExpression.indexOf("/") == -1 && secondsExpression == "" ? _this.i18n.everyHour() : s == "0" ? ((_b = (_a = _this.i18n).onTheHour) === null || _b === void 0 ? void 0 : _b.call(_a)) || _this.i18n.atX0MinutesPastTheHour(s) : parseInt(s) < 20 ? _this.i18n.atX0MinutesPastTheHour(s) : ((_d = (_c = _this.i18n).atX0MinutesPastTheHourGt20) === null || _d === void 0 ? void 0 : _d.call(_c)) || _this.i18n.atX0MinutesPastTheHour(s);
+                      },
+                      bounds: { min: 0, max: 59 }
+                    });
                   };
                   ExpressionDescriptor2.prototype.getHoursDescription = function() {
                     var _this = this;
@@ -1803,27 +1922,35 @@ var RedkernSchedulerCore = (() => {
                       hourIndex += rangeParts.length;
                     });
                     var evaluationIndex = 0;
-                    var description = this.getSegmentDescription(expression, this.i18n.everyHour(), function(s) {
-                      var match = rangeEndValues.find(function(r) {
-                        return r.value === s && r.index === evaluationIndex;
-                      });
-                      var isRangeEndWithNonZeroMinute = match && _this.expressionParts[1] !== "0";
-                      evaluationIndex++;
-                      return isRangeEndWithNonZeroMinute ? _this.formatTime(s, "59", "") : _this.formatTime(s, "0", "");
-                    }, function(s) {
-                      return stringUtilities_1.StringUtilities.format(_this.i18n.everyX0Hours(s), s);
-                    }, function(s) {
-                      return _this.i18n.betweenX0AndX1();
-                    }, function(s) {
-                      return _this.i18n.atX0();
-                    }, { min: 0, max: 23 });
-                    return description;
+                    return this.getSegmentDescription(expression, {
+                      all: this.i18n.everyHour(),
+                      single: function(s) {
+                        var match = rangeEndValues.find(function(r) {
+                          return r.value === s && r.index === evaluationIndex;
+                        });
+                        var isRangeEndWithNonZeroMinute = match && _this.expressionParts[1] !== "0";
+                        evaluationIndex++;
+                        return isRangeEndWithNonZeroMinute ? _this.formatTime(s, "59", "") : _this.formatTime(s, "0", "");
+                      },
+                      increment: function(s) {
+                        return stringUtilities_1.StringUtilities.format(_this.i18n.everyX0Hours(s), s);
+                      },
+                      range: function() {
+                        return _this.i18n.betweenX0AndX1();
+                      },
+                      format: function() {
+                        return _this.i18n.atX0();
+                      },
+                      bounds: { min: 0, max: 23 }
+                    });
                   };
-                  ExpressionDescriptor2.prototype.getDayOfWeekDescription = function(dayOfWeekExpression) {
+                  ExpressionDescriptor2.prototype.getDayOfWeekDescription = function(dayOfWeekExpression, isFirstClause) {
                     var _this = this;
-                    var _a, _b, _c, _d;
                     if (dayOfWeekExpression === void 0) {
                       dayOfWeekExpression = this.expressionParts[5];
+                    }
+                    if (isFirstClause === void 0) {
+                      isFirstClause = true;
                     }
                     var daysOfWeekNames = this.i18n.daysOfTheWeek();
                     var description = null;
@@ -1831,6 +1958,10 @@ var RedkernSchedulerCore = (() => {
                       description = "";
                     } else {
                       var dayOfWeekItems = dayOfWeekExpression.split(",");
+                      var describeSeparately = function(items, otherItems2) {
+                        var _a, _b;
+                        return ((_a = _this.getDayOfWeekDescription(items.join(","))) !== null && _a !== void 0 ? _a : "") + "".concat(_this.i18n.spaceAnd(), " ") + ExpressionDescriptor2.removeLeadingComma((_b = _this.getDayOfWeekDescription(otherItems2.join(","), false)) !== null && _b !== void 0 ? _b : "");
+                      };
                       var nthOrLastItems = dayOfWeekItems.filter(function(s) {
                         return /[#L]/.test(s);
                       });
@@ -1840,8 +1971,7 @@ var RedkernSchedulerCore = (() => {
                       if (plainItems.length > 0 && nthOrLastItems.some(function(s) {
                         return s.indexOf("#") > -1;
                       })) {
-                        var nthOrLastDescription = (_a = this.getDayOfWeekDescription(nthOrLastItems.join(","))) !== null && _a !== void 0 ? _a : "";
-                        return ((_b = this.getDayOfWeekDescription(plainItems.join(","))) !== null && _b !== void 0 ? _b : "") + "".concat(this.i18n.spaceAnd(), " ") + ExpressionDescriptor2.removeLeadingComma(nthOrLastDescription);
+                        return describeSeparately(plainItems, nthOrLastItems);
                       }
                       var lastItems = dayOfWeekItems.filter(function(s) {
                         return s.indexOf("L") > -1;
@@ -1850,92 +1980,109 @@ var RedkernSchedulerCore = (() => {
                         return s.indexOf("L") === -1;
                       });
                       if (lastItems.length > 0 && otherItems.length > 0) {
-                        var lastDescription = (_c = this.getDayOfWeekDescription(lastItems.join(","))) !== null && _c !== void 0 ? _c : "";
-                        return ((_d = this.getDayOfWeekDescription(otherItems.join(","))) !== null && _d !== void 0 ? _d : "") + "".concat(this.i18n.spaceAnd(), " ") + ExpressionDescriptor2.removeLeadingComma(lastDescription);
+                        return describeSeparately(otherItems, lastItems);
                       }
-                      description = this.getSegmentDescription(dayOfWeekExpression, this.i18n.commaEveryDay(), function(s, form) {
-                        var exp = s;
-                        if (s.indexOf("#") > -1) {
-                          exp = s.substring(0, s.indexOf("#"));
-                        } else if (s.indexOf("L") > -1) {
-                          exp = exp.replace("L", "");
-                        }
-                        var parsedExp = parseInt(exp);
-                        var description2 = _this.i18n.daysOfTheWeekInCase ? _this.i18n.daysOfTheWeekInCase(form)[parsedExp] : daysOfWeekNames[parsedExp];
-                        if (s.indexOf("#") > -1) {
-                          var dayOfWeekOfMonthDescription = null;
-                          var dayOfWeekOfMonthNumber = s.substring(s.indexOf("#") + 1);
-                          var dayOfWeekNumber = s.substring(0, s.indexOf("#"));
-                          switch (dayOfWeekOfMonthNumber) {
-                            case "1":
-                              dayOfWeekOfMonthDescription = _this.i18n.first(dayOfWeekNumber);
-                              break;
-                            case "2":
-                              dayOfWeekOfMonthDescription = _this.i18n.second(dayOfWeekNumber);
-                              break;
-                            case "3":
-                              dayOfWeekOfMonthDescription = _this.i18n.third(dayOfWeekNumber);
-                              break;
-                            case "4":
-                              dayOfWeekOfMonthDescription = _this.i18n.fourth(dayOfWeekNumber);
-                              break;
-                            case "5":
-                              dayOfWeekOfMonthDescription = _this.i18n.fifth(dayOfWeekNumber);
-                              break;
+                      var startsWithAnd_1 = this.expressionParts[3] != "*" && !this.options.logicalAndDayFields && dayOfWeekExpression.indexOf(",") == -1;
+                      var stepSegments = dayOfWeekExpression.split("/");
+                      var hasStep_1 = stepSegments.length > 1 && parseInt(stepSegments[1]) != 1;
+                      var andPrefix_1 = this.getAndPrefix();
+                      var isListWithStep = dayOfWeekItems.length > 1 && dayOfWeekExpression.indexOf("/") > -1;
+                      var andWord_1 = andPrefix_1 ? ExpressionDescriptor2.removeLeadingComma(andPrefix_1).trim() : "";
+                      var dayWithAnd_1 = ExpressionDescriptor2.removeLeadingComma(this.i18n.commaAndOnX0()).replace(/^\s+/, "");
+                      var dropsDayAnd_1 = isListWithStep && this.expressionParts[3] != "*" && !this.options.logicalAndDayFields && !!andWord_1 && dayWithAnd_1.indexOf(andWord_1 + " ") == 0;
+                      var nthOrLastAndPrefix_1 = isFirstClause && this.expressionParts[3] != "*" && !this.options.logicalAndDayFields ? andPrefix_1 : null;
+                      var withNthOrLastAnd_1 = function(format) {
+                        return nthOrLastAndPrefix_1 ? nthOrLastAndPrefix_1 + ExpressionDescriptor2.removeLeadingComma(format) : format;
+                      };
+                      description = this.getSegmentDescription(dayOfWeekExpression, {
+                        all: this.i18n.commaEveryDay(),
+                        single: function(s, form) {
+                          var exp = s;
+                          if (s.indexOf("#") > -1) {
+                            exp = s.substring(0, s.indexOf("#"));
+                          } else if (s.indexOf("L") > -1) {
+                            exp = exp.replace("L", "");
                           }
-                          description2 = dayOfWeekOfMonthDescription + " " + description2;
-                        }
-                        return description2;
-                      }, function(s) {
-                        if (parseInt(s) == 1) {
-                          return "";
-                        } else {
-                          return stringUtilities_1.StringUtilities.format(_this.i18n.commaEveryX0DaysOfTheWeek(s), s);
-                        }
-                      }, function(s) {
-                        var beginFrom = s.substring(0, s.indexOf("-"));
-                        var domSpecified = _this.expressionParts[3] != "*";
-                        return domSpecified ? _this.i18n.commaAndX0ThroughX1(beginFrom) : _this.i18n.commaX0ThroughX1(beginFrom);
-                      }, function(s) {
-                        var format = null;
-                        if (s.indexOf("#") > -1) {
-                          var dayOfWeekOfMonthNumber = s.substring(s.indexOf("#") + 1);
-                          var dayOfWeek = s.substring(0, s.indexOf("#"));
-                          format = _this.i18n.commaOnThe(dayOfWeekOfMonthNumber, dayOfWeek).trim() + _this.i18n.spaceX0OfTheMonth();
-                        } else if (s.indexOf("L") > -1) {
-                          format = _this.i18n.commaOnTheLastX0OfTheMonth(s.replace("L", ""));
-                        } else {
-                          var domSpecified = _this.expressionParts[3] != "*";
-                          if (!domSpecified) {
-                            format = _this.i18n.commaOnlyOnX0(s);
-                          } else if (_this.options.logicalAndDayFields) {
-                            format = _this.i18n.commaOnlyOnX0(s);
+                          var parsedExp = parseInt(exp);
+                          var description2 = _this.i18n.daysOfTheWeekInCase ? _this.i18n.daysOfTheWeekInCase(form)[parsedExp] : daysOfWeekNames[parsedExp];
+                          if (s.indexOf("#") > -1) {
+                            var dayOfWeekOfMonthNumber = parseInt(s.substring(s.indexOf("#") + 1));
+                            var dayOfWeekNumber = s.substring(0, s.indexOf("#"));
+                            var ordinal = ExpressionDescriptor2.ordinals[dayOfWeekOfMonthNumber - 1];
+                            description2 = _this.i18n[ordinal](dayOfWeekNumber) + " " + description2;
+                          }
+                          return description2;
+                        },
+                        increment: function(s) {
+                          if (parseInt(s) == 1) {
+                            return "";
+                          }
+                          var format = _this.i18n.commaEveryX0DaysOfTheWeek(s);
+                          return stringUtilities_1.StringUtilities.format(startsWithAnd_1 && andPrefix_1 ? andPrefix_1 + ExpressionDescriptor2.removeLeadingComma(format) : format, s);
+                        },
+                        range: function(s) {
+                          var beginFrom = s.substring(0, s.indexOf("-"));
+                          return startsWithAnd_1 && (!hasStep_1 || !andPrefix_1) ? _this.i18n.commaAndX0ThroughX1(beginFrom) : _this.i18n.commaX0ThroughX1(beginFrom);
+                        },
+                        format: function(s) {
+                          var format = null;
+                          if (s.indexOf("#") > -1) {
+                            var dayOfWeekOfMonthNumber = s.substring(s.indexOf("#") + 1);
+                            var dayOfWeek = s.substring(0, s.indexOf("#"));
+                            format = withNthOrLastAnd_1(_this.i18n.commaOnThe(dayOfWeekOfMonthNumber, dayOfWeek).trim() + _this.i18n.spaceX0OfTheMonth());
+                          } else if (s.indexOf("L") > -1) {
+                            format = withNthOrLastAnd_1(_this.i18n.commaOnTheLastX0OfTheMonth(s.split(",")[0].replace("L", "")));
                           } else {
-                            format = _this.i18n.commaAndOnX0();
+                            var domSpecified = _this.expressionParts[3] != "*";
+                            if (!domSpecified) {
+                              format = _this.i18n.commaOnlyOnX0(s);
+                            } else if (_this.options.logicalAndDayFields) {
+                              format = _this.i18n.commaOnlyOnX0(s);
+                            } else if (dropsDayAnd_1) {
+                              format = dayWithAnd_1.substring(andWord_1.length).replace(/^\s+/, "");
+                            } else {
+                              format = _this.i18n.commaAndOnX0();
+                            }
                           }
+                          return format;
                         }
-                        return format;
                       });
+                      var firstItem = dayOfWeekItems[0];
+                      var firstStep = firstItem.split("/")[1];
+                      if (isListWithStep && andPrefix_1 && description && this.expressionParts[3] != "*" && !this.options.logicalAndDayFields && (firstStep === void 0 ? firstItem.indexOf("-") > -1 || dropsDayAnd_1 : parseInt(firstStep) != 1)) {
+                        description = andPrefix_1 + ExpressionDescriptor2.removeLeadingComma(description);
+                      }
                     }
                     return description;
                   };
                   ExpressionDescriptor2.prototype.getMonthDescription = function() {
                     var _this = this;
                     var monthNames = this.i18n.monthsOfTheYear();
-                    var description = this.getSegmentDescription(this.expressionParts[4], "", function(s, form) {
-                      return form && _this.i18n.monthsOfTheYearInCase ? _this.i18n.monthsOfTheYearInCase(form)[parseInt(s) - 1] : monthNames[parseInt(s) - 1];
-                    }, function(s) {
-                      if (parseInt(s) == 1) {
-                        return "";
-                      } else {
-                        return stringUtilities_1.StringUtilities.format(_this.i18n.commaEveryX0Months(s), s);
+                    return this.getSegmentDescription(this.expressionParts[4], {
+                      all: "",
+                      single: function(s, form) {
+                        return form && _this.i18n.monthsOfTheYearInCase ? _this.i18n.monthsOfTheYearInCase(form)[parseInt(s) - 1] : monthNames[parseInt(s) - 1];
+                      },
+                      increment: function(s) {
+                        return parseInt(s) == 1 ? "" : stringUtilities_1.StringUtilities.format(_this.i18n.commaEveryX0Months(s), s);
+                      },
+                      range: function() {
+                        var _a, _b;
+                        return ((_b = (_a = _this.i18n).commaMonthX0ThroughMonthX1) === null || _b === void 0 ? void 0 : _b.call(_a)) || _this.i18n.commaX0ThroughX1();
+                      },
+                      format: function(s) {
+                        return _this.i18n.commaOnlyInMonthX0 ? _this.i18n.commaOnlyInMonthX0() : _this.i18n.commaOnlyInX0(s);
                       }
-                    }, function(s) {
-                      return _this.i18n.commaMonthX0ThroughMonthX1() || _this.i18n.commaX0ThroughX1();
-                    }, function(s) {
-                      return _this.i18n.commaOnlyInMonthX0 ? _this.i18n.commaOnlyInMonthX0() : _this.i18n.commaOnlyInX0();
                     });
-                    return description;
+                  };
+                  ExpressionDescriptor2.prototype.getAndPrefix = function() {
+                    var plain = this.i18n.commaX0ThroughX1();
+                    var withAnd = this.i18n.commaAndX0ThroughX1();
+                    var body = ExpressionDescriptor2.removeLeadingComma(plain);
+                    if (withAnd == plain || withAnd.length <= body.length || withAnd.slice(-body.length) != body) {
+                      return null;
+                    }
+                    return withAnd.slice(0, -body.length);
                   };
                   ExpressionDescriptor2.removeLeadingComma = function(description) {
                     return description.replace(/^[,،，、] ?/, "");
@@ -1997,9 +2144,9 @@ var RedkernSchedulerCore = (() => {
                           if (!offsetDays) {
                             description = stringUtilities_1.StringUtilities.format(this.i18n.commaOnTheX0OfTheMonth(), dayString);
                           } else if (weekDayNumberMatches[3] == "-") {
-                            description = stringUtilities_1.StringUtilities.format(((_b = (_a = this.i18n).commaDaysBeforeTheX0OfTheMonth) === null || _b === void 0 ? void 0 : _b.call(_a, offsetDays)) || ", %s days before the %s of the month", offsetDays, dayString);
+                            description = stringUtilities_1.StringUtilities.format(((_b = (_a = this.i18n).commaDaysBeforeTheX0OfTheMonth) === null || _b === void 0 ? void 0 : _b.call(_a, offsetDays)) || english2.commaDaysBeforeTheX0OfTheMonth(offsetDays), offsetDays, dayString);
                           } else {
-                            description = stringUtilities_1.StringUtilities.format(((_d = (_c = this.i18n).commaDaysAfterTheX0OfTheMonth) === null || _d === void 0 ? void 0 : _d.call(_c, offsetDays)) || ", %s days after the %s of the month", offsetDays, dayString);
+                            description = stringUtilities_1.StringUtilities.format(((_d = (_c = this.i18n).commaDaysAfterTheX0OfTheMonth) === null || _d === void 0 ? void 0 : _d.call(_c, offsetDays)) || english2.commaDaysAfterTheX0OfTheMonth(offsetDays), offsetDays, dayString);
                           }
                           break;
                         } else {
@@ -2011,14 +2158,20 @@ var RedkernSchedulerCore = (() => {
                           } else if (expression == "*" && this.expressionParts[5] != "*") {
                             return "";
                           } else {
-                            description = this.getSegmentDescription(expression, this.i18n.commaEveryDay(), function(s) {
-                              return s == "L" ? _this.i18n.lastDay() : _this.i18n.dayX0 ? stringUtilities_1.StringUtilities.format(_this.i18n.dayX0(), s) : s;
-                            }, function(s) {
-                              return s == "1" ? _this.i18n.commaEveryDay() : _this.i18n.commaEveryX0Days(s);
-                            }, function(s) {
-                              return _this.i18n.commaBetweenDayX0AndX1OfTheMonth(s);
-                            }, function(s) {
-                              return s == "L" ? _this.i18n.commaOnTheLastDayOfTheMonth() : _this.i18n.commaOnDayX0OfTheMonth(s);
+                            description = this.getSegmentDescription(expression, {
+                              all: this.i18n.commaEveryDay(),
+                              single: function(s) {
+                                return s == "L" ? _this.i18n.lastDay() : _this.i18n.dayX0 ? stringUtilities_1.StringUtilities.format(_this.i18n.dayX0(), s) : s;
+                              },
+                              increment: function(s) {
+                                return s == "1" ? _this.i18n.commaEveryDay() : _this.i18n.commaEveryX0Days(s);
+                              },
+                              range: function(s) {
+                                return _this.i18n.commaBetweenDayX0AndX1OfTheMonth(s);
+                              },
+                              format: function(s) {
+                                return s == "L" ? _this.i18n.commaOnTheLastDayOfTheMonth() : _this.i18n.commaOnDayX0OfTheMonth(s);
+                              }
                             });
                           }
                           break;
@@ -2028,18 +2181,25 @@ var RedkernSchedulerCore = (() => {
                   };
                   ExpressionDescriptor2.prototype.getYearDescription = function() {
                     var _this = this;
-                    var description = this.getSegmentDescription(this.expressionParts[6], "", function(s) {
-                      return /^\d+$/.test(s) ? new Date(parseInt(s), 1).getFullYear().toString() : s;
-                    }, function(s) {
-                      return stringUtilities_1.StringUtilities.format(_this.i18n.commaEveryX0Years(s), s);
-                    }, function(s) {
-                      return _this.i18n.commaYearX0ThroughYearX1() || _this.i18n.commaX0ThroughX1();
-                    }, function(s) {
-                      return _this.i18n.commaOnlyInYearX0 ? _this.i18n.commaOnlyInYearX0() : _this.i18n.commaOnlyInX0();
+                    return this.getSegmentDescription(this.expressionParts[6], {
+                      all: "",
+                      single: function(s) {
+                        return /^\d+$/.test(s) ? new Date(parseInt(s), 1).getFullYear().toString() : s;
+                      },
+                      increment: function(s) {
+                        return stringUtilities_1.StringUtilities.format(_this.i18n.commaEveryX0Years(s), s);
+                      },
+                      range: function() {
+                        var _a, _b;
+                        return ((_b = (_a = _this.i18n).commaYearX0ThroughYearX1) === null || _b === void 0 ? void 0 : _b.call(_a)) || _this.i18n.commaX0ThroughX1();
+                      },
+                      format: function(s) {
+                        return _this.i18n.commaOnlyInYearX0 ? _this.i18n.commaOnlyInYearX0() : _this.i18n.commaOnlyInX0(s);
+                      }
                     });
-                    return description;
                   };
-                  ExpressionDescriptor2.prototype.getSegmentDescription = function(expression, allDescription, getSingleItemDescription, getIncrementDescriptionFormat, getRangeDescriptionFormat, getDescriptionFormat, range) {
+                  ExpressionDescriptor2.prototype.getSegmentDescription = function(expression, describers) {
+                    var itemDescribers = __assign(__assign({}, describers), { bounds: void 0 });
                     var description = null;
                     var doesExpressionContainIncrement = expression.indexOf("/") > -1;
                     var doesExpressionContainRange = expression.indexOf("-") > -1;
@@ -2047,9 +2207,9 @@ var RedkernSchedulerCore = (() => {
                     if (!expression) {
                       description = "";
                     } else if (expression === "*") {
-                      description = allDescription;
+                      description = describers.all;
                     } else if (!doesExpressionContainIncrement && !doesExpressionContainRange && !doesExpressionContainMultipleValues) {
-                      description = stringUtilities_1.StringUtilities.format(getDescriptionFormat(expression), getSingleItemDescription(expression));
+                      description = stringUtilities_1.StringUtilities.format(describers.format(expression), describers.single(expression));
                     } else if (doesExpressionContainMultipleValues) {
                       var segments = expression.split(",");
                       var descriptionContent = "";
@@ -2065,16 +2225,16 @@ var RedkernSchedulerCore = (() => {
                           descriptionContent += conjunction == "," && segments.length > 2 ? " " : "".concat(conjunction, " ");
                         }
                         if (segments[i].indexOf("/") > -1 || segments[i].indexOf("-") > -1) {
-                          var isSegmentRangeWithoutIncrement = segments[i].indexOf("-") > -1 && segments[i].indexOf("/") == -1;
-                          var currentDescriptionContent = this.getSegmentDescription(segments[i], allDescription, getSingleItemDescription, getIncrementDescriptionFormat, isSegmentRangeWithoutIncrement ? this.i18n.commaX0ThroughX1 : getRangeDescriptionFormat, getDescriptionFormat);
-                          if (isSegmentRangeWithoutIncrement || i > 0) {
+                          var isBareRange = !doesExpressionContainIncrement && segments[i].indexOf("-") > -1 && segments[i].indexOf("/") == -1;
+                          var currentDescriptionContent = this.getSegmentDescription(segments[i], isBareRange ? __assign(__assign({}, itemDescribers), { range: this.i18n.commaX0ThroughX1 }) : itemDescribers);
+                          if (isBareRange || i > 0) {
                             currentDescriptionContent = ExpressionDescriptor2.removeLeadingComma(currentDescriptionContent);
                           }
                           descriptionContent += currentDescriptionContent;
                         } else if (!doesExpressionContainIncrement) {
-                          descriptionContent += getSingleItemDescription(segments[i]);
+                          descriptionContent += describers.single(segments[i]);
                         } else {
-                          var segmentDescription = this.getSegmentDescription(segments[i], allDescription, getSingleItemDescription, getIncrementDescriptionFormat, getRangeDescriptionFormat, getDescriptionFormat);
+                          var segmentDescription = this.getSegmentDescription(segments[i], itemDescribers);
                           if (i > 0 && segmentDescription) {
                             segmentDescription = ExpressionDescriptor2.removeLeadingComma(segmentDescription);
                           }
@@ -2082,31 +2242,32 @@ var RedkernSchedulerCore = (() => {
                         }
                       }
                       if (!doesExpressionContainIncrement) {
-                        description = stringUtilities_1.StringUtilities.format(getDescriptionFormat(expression), descriptionContent);
+                        description = stringUtilities_1.StringUtilities.format(describers.format(expression), descriptionContent);
                       } else {
                         description = descriptionContent;
                       }
                     } else if (doesExpressionContainIncrement) {
                       var segments = expression.split("/");
-                      description = stringUtilities_1.StringUtilities.format(getIncrementDescriptionFormat(segments[1]), segments[1]);
+                      description = stringUtilities_1.StringUtilities.format(describers.increment(segments[1]), segments[1]);
                       if (segments[0].indexOf("-") > -1) {
-                        var rangeSegmentDescription = this.generateRangeSegmentDescription(segments[0], getRangeDescriptionFormat, getSingleItemDescription);
+                        var rangeSegmentDescription = this.generateRangeSegmentDescription(segments[0], describers);
                         if (!ExpressionDescriptor2.hasLeadingComma(rangeSegmentDescription)) {
                           description += ", ";
                         }
                         description += rangeSegmentDescription;
                       } else if (segments[0].indexOf("*") == -1) {
-                        var rangeItemDescription = stringUtilities_1.StringUtilities.format(getDescriptionFormat(segments[0]), getSingleItemDescription(segments[0]));
+                        var rangeItemDescription = stringUtilities_1.StringUtilities.format(describers.format(segments[0]), describers.single(segments[0]));
                         rangeItemDescription = ExpressionDescriptor2.removeLeadingComma(rangeItemDescription);
                         description += stringUtilities_1.StringUtilities.format(this.i18n.commaStartingX0(), rangeItemDescription);
                       }
-                      description += this.getWrappingIncrementDescription(expression, range, allDescription, getSingleItemDescription, getIncrementDescriptionFormat, getRangeDescriptionFormat, getDescriptionFormat);
+                      description += this.getWrappingIncrementDescription(expression, describers);
                     } else if (doesExpressionContainRange) {
-                      description = this.generateRangeSegmentDescription(expression, getRangeDescriptionFormat, getSingleItemDescription);
+                      description = this.generateRangeSegmentDescription(expression, describers);
                     }
                     return description;
                   };
-                  ExpressionDescriptor2.prototype.getWrappingIncrementDescription = function(expression, range, allDescription, getSingleItemDescription, getIncrementDescriptionFormat, getRangeDescriptionFormat, getDescriptionFormat) {
+                  ExpressionDescriptor2.prototype.getWrappingIncrementDescription = function(expression, describers) {
+                    var range = describers.bounds;
                     if (!this.options.verbose || !range) {
                       return "";
                     }
@@ -2126,35 +2287,16 @@ var RedkernSchedulerCore = (() => {
                     if (values.length < 2) {
                       return "";
                     }
-                    var valuesDescription = this.getSegmentDescription(values.join(","), allDescription, getSingleItemDescription, getIncrementDescriptionFormat, getRangeDescriptionFormat, getDescriptionFormat);
+                    var valuesDescription = this.getSegmentDescription(values.join(","), __assign(__assign({}, describers), { bounds: void 0 }));
                     return valuesDescription ? ", ".concat(valuesDescription) : "";
                   };
-                  ExpressionDescriptor2.prototype.generateRangeSegmentDescription = function(rangeExpression, getRangeDescriptionFormat, getSingleItemDescription) {
-                    var description = "";
+                  ExpressionDescriptor2.prototype.generateRangeSegmentDescription = function(rangeExpression, describers) {
                     var rangeSegments = rangeExpression.split("-");
-                    var rangeSegment1Description = getSingleItemDescription(rangeSegments[0], 1);
-                    var rangeSegment2Description = getSingleItemDescription(rangeSegments[1], 2);
-                    var rangeDescriptionFormat = getRangeDescriptionFormat(rangeExpression);
-                    description += stringUtilities_1.StringUtilities.format(rangeDescriptionFormat, rangeSegment1Description, rangeSegment2Description);
-                    return description;
+                    return stringUtilities_1.StringUtilities.format(describers.range(rangeExpression), describers.single(rangeSegments[0], 1), describers.single(rangeSegments[1], 2));
                   };
                   ExpressionDescriptor2.prototype.formatTime = function(hourExpression, minuteExpression, secondExpression) {
-                    var hourOffset = 0;
-                    var minuteOffset = 0;
-                    var hour = parseInt(hourExpression) + hourOffset;
-                    var minute = parseInt(minuteExpression) + minuteOffset;
-                    if (minute >= 60) {
-                      minute -= 60;
-                      hour += 1;
-                    } else if (minute < 0) {
-                      minute += 60;
-                      hour -= 1;
-                    }
-                    if (hour >= 24) {
-                      hour = hour - 24;
-                    } else if (hour < 0) {
-                      hour = 24 + hour;
-                    }
+                    var hour = parseInt(hourExpression);
+                    var minute = parseInt(minuteExpression);
                     var period = "";
                     var setPeriodBeforeTime = false;
                     if (!this.options.use24HourTimeFormat) {
@@ -2194,9 +2336,11 @@ var RedkernSchedulerCore = (() => {
                     return description;
                   };
                   ExpressionDescriptor2.prototype.getPeriod = function(hour) {
-                    return hour >= 12 ? this.i18n.pm && this.i18n.pm() || "PM" : this.i18n.am && this.i18n.am() || "AM";
+                    var _a, _b, _c, _d;
+                    return hour >= 12 ? ((_b = (_a = this.i18n).pm) === null || _b === void 0 ? void 0 : _b.call(_a)) || english2.pm() : ((_d = (_c = this.i18n).am) === null || _d === void 0 ? void 0 : _d.call(_c)) || english2.am();
                   };
                   ExpressionDescriptor2.locales = {};
+                  ExpressionDescriptor2.ordinals = ["first", "second", "third", "fourth", "fifth"];
                   return ExpressionDescriptor2;
                 })();
                 exports2.ExpressionDescriptor = ExpressionDescriptor;
@@ -2226,18 +2370,6 @@ var RedkernSchedulerCore = (() => {
                 var en = (function() {
                   function en2() {
                   }
-                  en2.prototype.atX0SecondsPastTheMinuteGt20 = function() {
-                    return null;
-                  };
-                  en2.prototype.atX0MinutesPastTheHourGt20 = function() {
-                    return null;
-                  };
-                  en2.prototype.commaMonthX0ThroughMonthX1 = function() {
-                    return null;
-                  };
-                  en2.prototype.commaYearX0ThroughYearX1 = function() {
-                    return null;
-                  };
                   en2.prototype.use24HourTimeFormatByDefault = function() {
                     return false;
                   };
@@ -2302,7 +2434,7 @@ var RedkernSchedulerCore = (() => {
                     return ", %s through %s";
                   };
                   en2.prototype.commaAndX0ThroughX1 = function() {
-                    return ", %s through %s";
+                    return ", and %s through %s";
                   };
                   en2.prototype.first = function() {
                     return "first";
@@ -2404,6 +2536,12 @@ var RedkernSchedulerCore = (() => {
                       "December"
                     ];
                   };
+                  en2.prototype.am = function() {
+                    return "AM";
+                  };
+                  en2.prototype.pm = function() {
+                    return "PM";
+                  };
                   en2.prototype.atReboot = function() {
                     return "Run once, at startup";
                   };
@@ -2433,73 +2571,49 @@ var RedkernSchedulerCore = (() => {
                   }
                   return values;
                 }
+                function assertInRange(parse, min, max, message) {
+                  for (var _i = 0, _a = parse.split(","); _i < _a.length; _i++) {
+                    var part = _a[_i];
+                    for (var _b = 0, _c = rangeValues(part); _b < _c.length; _b++) {
+                      var value = _c[_b];
+                      assert(value >= min && value <= max, message);
+                    }
+                  }
+                }
                 var RangeValidator = (function() {
                   function RangeValidator2() {
                   }
                   RangeValidator2.stepRange = function(parse) {
-                    var parsed = parse.split(",");
-                    for (var i = 0; i < parsed.length; i++) {
-                      var step = parsed[i].split("/")[1];
+                    for (var _i = 0, _a = parse.split(","); _i < _a.length; _i++) {
+                      var part = _a[_i];
+                      var step = part.split("/")[1];
                       assert(step === void 0 || !/^0+$/.test(step), "step value must be greater than 0");
                     }
                   };
                   RangeValidator2.secondRange = function(parse) {
-                    var parsed = parse.split(",");
-                    for (var i = 0; i < parsed.length; i++) {
-                      for (var _i = 0, _a = rangeValues(parsed[i]); _i < _a.length; _i++) {
-                        var second = _a[_i];
-                        assert(second >= 0 && second <= 59, "seconds part must be >= 0 and <= 59");
-                      }
-                    }
+                    assertInRange(parse, 0, 59, "seconds part must be >= 0 and <= 59");
                   };
                   RangeValidator2.minuteRange = function(parse) {
-                    var parsed = parse.split(",");
-                    for (var i = 0; i < parsed.length; i++) {
-                      for (var _i = 0, _a = rangeValues(parsed[i]); _i < _a.length; _i++) {
-                        var minute = _a[_i];
-                        assert(minute >= 0 && minute <= 59, "minutes part must be >= 0 and <= 59");
-                      }
-                    }
+                    assertInRange(parse, 0, 59, "minutes part must be >= 0 and <= 59");
                   };
                   RangeValidator2.hourRange = function(parse) {
-                    var parsed = parse.split(",");
-                    for (var i = 0; i < parsed.length; i++) {
-                      for (var _i = 0, _a = rangeValues(parsed[i]); _i < _a.length; _i++) {
-                        var hour = _a[_i];
-                        assert(hour >= 0 && hour <= 23, "hours part must be >= 0 and <= 23");
-                      }
-                    }
+                    assertInRange(parse, 0, 23, "hours part must be >= 0 and <= 23");
                   };
                   RangeValidator2.dayOfMonthRange = function(parse) {
-                    var parsed = parse.split(",");
-                    for (var i = 0; i < parsed.length; i++) {
-                      for (var _i = 0, _a = rangeValues(parsed[i]); _i < _a.length; _i++) {
-                        var dayOfMonth = _a[_i];
-                        assert(dayOfMonth >= 1 && dayOfMonth <= 31, "DOM part must be >= 1 and <= 31");
-                      }
-                    }
+                    assertInRange(parse, 1, 31, "DOM part must be >= 1 and <= 31");
                   };
                   RangeValidator2.monthRange = function(parse, monthStartIndexZero) {
-                    var parsed = parse.split(",");
-                    for (var i = 0; i < parsed.length; i++) {
-                      for (var _i = 0, _a = rangeValues(parsed[i]); _i < _a.length; _i++) {
-                        var month = _a[_i];
-                        assert(month >= 1 && month <= 12, monthStartIndexZero ? "month part must be >= 0 and <= 11" : "month part must be >= 1 and <= 12");
-                      }
-                    }
+                    assertInRange(parse, 1, 12, monthStartIndexZero ? "month part must be >= 0 and <= 11" : "month part must be >= 1 and <= 12");
                   };
                   RangeValidator2.dayOfWeekRange = function(parse, dayOfWeekStartIndexZero) {
-                    var parsed = parse.split(",");
-                    for (var i = 0; i < parsed.length; i++) {
-                      if (parsed[i].indexOf("#") > -1) {
-                        var nthString = parsed[i].substring(parsed[i].indexOf("#") + 1);
+                    for (var _i = 0, _a = parse.split(","); _i < _a.length; _i++) {
+                      var part = _a[_i];
+                      if (part.indexOf("#") > -1) {
+                        var nthString = part.substring(part.indexOf("#") + 1);
                         assert(/^[1-5]$/.test(nthString), "DOW nth weekday must be >= 1 and <= 5");
                       }
-                      for (var _i = 0, _a = rangeValues(parsed[i]); _i < _a.length; _i++) {
-                        var dayOfWeek = _a[_i];
-                        assert(dayOfWeek >= 0 && dayOfWeek <= 6, dayOfWeekStartIndexZero ? "DOW part must be >= 0 and <= 6" : "DOW part must be >= 1 and <= 7");
-                      }
                     }
+                    assertInRange(parse, 0, 6, dayOfWeekStartIndexZero ? "DOW part must be >= 0 and <= 6" : "DOW part must be >= 1 and <= 7");
                   };
                   return RangeValidator2;
                 })();
@@ -2551,7 +2665,7 @@ var RedkernSchedulerCore = (() => {
                 exports: {}
                 /******/
               };
-              __webpack_modules__[moduleId](module2, module2.exports, __webpack_require__);
+              __webpack_modules__[moduleId].call(module2.exports, module2, module2.exports, __webpack_require__);
               return module2.exports;
             }
             var __webpack_exports__ = {};

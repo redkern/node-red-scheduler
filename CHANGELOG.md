@@ -2,7 +2,10 @@
 
 ## 1.0.1 - 2026-12-07
 
-Publish using npm Trusted Publishing instead of the bootstrap token. The release checklist no longer requires independent review. No runtime changes.
+- Publish using npm Trusted Publishing instead of the bootstrap token. The release checklist no longer requires independent review.
+- Make palette colors visible in the Node-RED Flow Library and include schedule events in the example flow.
+- Update Croner to 11.1.0 and cronstrue to 3.64.0. Croner fixes several cron and timezone edge cases;
+  for example, `SUN-SUN` now matches only Sunday instead of every day.
 
 ## 1.0.0 - 2026-12-04
 

@@ -58,6 +58,12 @@ test('SCH-MIG-4 crontab of core inject: same runs as cron of inject', () => {
   }
 });
 
+test('a SUN-SUN cron range fires only on Sundays', () => {
+  const spec = core.model.normalizeSchedule({ mode: 'cron', cron: '0 12 * * SUN-SUN', tz: 'UTC' });
+  const runs = core.model.nextRuns(spec, { from: Date.parse('2026-12-07T00:00:00Z'), count: 2, tz: 'UTC' });
+  assert.deepEqual(runs.map((r) => new Date(r.at).toISOString()), ['2026-12-13T12:00:00.000Z', '2026-12-20T12:00:00.000Z']);
+});
+
 test('SCH-UI-7 templates are valid schedules', () => {
   for (const t of core.templates.TEMPLATES) {
     const spec = core.templates.instantiate(t.key, { makeId: () => 'abcdef', today: { year: 2026, month: 11, day: 19 } });

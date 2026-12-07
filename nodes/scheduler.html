@@ -45,7 +45,6 @@
 (function () {
     "use strict";
     const NS = "@redkern/node-red-scheduler/redkern-scheduler:";
-    const COLOR = "#F5C6D8";
     const CATEGORY = "redkern scheduler";
     const core = window.RedkernSchedulerCore;
     const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -244,7 +243,7 @@
     }
 
     // Shared helpers for the other script blocks of this file.
-    window.RedkernSchedulerEditor = { t: t, esc: esc, core: core, COLOR: COLOR, CATEGORY: CATEGORY, DAYS: DAYS, DAY_LABEL: DAY_LABEL, MONTHS: MONTHS,
+    window.RedkernSchedulerEditor = { t: t, esc: esc, core: core, CATEGORY: CATEGORY, DAYS: DAYS, DAY_LABEL: DAY_LABEL, MONTHS: MONTHS,
         editorSettings: editorSettings, configNode: configNode, tzDefaults: tzDefaults, calendarFor: calendarFor, browserTz: browserTz, wall: wall, relative: relative,
         segmented: segmented, stepper: stepper, timeInput: timeInput, dayChips: dayChips, timeChips: timeChips, tzField: tzField, renderIssues: renderIssues, weekGrid: weekGrid };
 })();
@@ -268,7 +267,7 @@
 
     RED.nodes.registerType("redkern-scheduler-config", {
         category: "config",
-        color: E.COLOR,
+        color: "#F5C6D8",
         defaults: {
             name: { value: "" },
             timezone: { value: "", validate: function (v) { return !v || E.core.tz.createTz().isValid(v); } },
@@ -639,7 +638,7 @@
 
     RED.nodes.registerType("redkern-scheduler", {
         category: E.CATEGORY,
-        color: E.COLOR,
+        color: "#F5C6D8",
         paletteLabel: "schedule",
         defaults: {
             name: { value: "" },
@@ -1218,7 +1217,7 @@
 
     // ---- done (SCH-UI-29, SCH-UI-30)
     RED.nodes.registerType("redkern-scheduler-done", {
-        category: E.CATEGORY, color: E.COLOR, paletteLabel: "schedule done",
+        category: E.CATEGORY, color: "#F5C6D8", paletteLabel: "schedule done",
         defaults: {
             name: { value: "" },
             scheduler: { value: "" },
@@ -1258,7 +1257,7 @@
     // ---- time gate (SCH-UI-22..26)
     let gateGrid = null;
     RED.nodes.registerType("redkern-scheduler-gate", {
-        category: E.CATEGORY, color: E.COLOR, paletteLabel: "time gate",
+        category: E.CATEGORY, color: "#F5C6D8", paletteLabel: "time gate",
         defaults: {
             name: { value: "" },
             config: { value: "", type: "redkern-scheduler-config", required: false },
@@ -1333,7 +1332,7 @@
 
     // ---- events (SCH-UI-31)
     RED.nodes.registerType("redkern-scheduler-events", {
-        category: E.CATEGORY, color: E.COLOR, paletteLabel: "schedule events",
+        category: E.CATEGORY, color: "#F5C6D8", paletteLabel: "schedule events",
         defaults: {
             name: { value: "" },
             changes: { value: true },

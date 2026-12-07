@@ -62,8 +62,8 @@
   },
   "dependencies": {
     "@redkern/node-red-kit": "^1.5.0",
-    "croner": "11.0.1",
-    "cronstrue": "3.43.0",
+    "croner": "11.1.0",
+    "cronstrue": "3.64.0",
     "ioredis": "^6.0.0"
   },
   "devDependencies": {

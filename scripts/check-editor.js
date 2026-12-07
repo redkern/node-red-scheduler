@@ -21,6 +21,7 @@ for (const t of runtimeTypes) {
   if (!/^redkern-scheduler(-[a-z]+)?$/.test(t)) errors.push(`type ${t} does not follow redkern-scheduler-<purpose>`);
   if (!editor.includes(`data-template-name="${t}"`)) errors.push(`no template for ${t}`);
   if (!editor.includes(`data-help-name="${t}"`)) errors.push(`no help for ${t}`);
+  if (!new RegExp(`registerType\\("${t}", \\{\\s*category: [^,]+,\\s*color: "#F5C6D8"`).test(editor)) errors.push(`${t}: catalog color must be inline`);
 }
 for (const m of editor.matchAll(/icon: "([^"]+)"/g)) if (!fs.existsSync(path.join(root, 'nodes/icons', m[1]))) errors.push(`missing icon ${m[1]}`);
 for (const [name, text] of [['nodes/scheduler.html', editor], ['plugins/scheduler-plugins.html', pluginEditor]]) {
