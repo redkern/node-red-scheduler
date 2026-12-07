@@ -2,7 +2,7 @@
 
 ## 1.0.1 - 2026-12-07
 
-Publish using npm Trusted Publishing instead of the bootstrap token. No runtime changes.
+Publish using npm Trusted Publishing instead of the bootstrap token. The release checklist no longer requires independent review. No runtime changes.
 
 ## 1.0.0 - 2026-12-04
 
