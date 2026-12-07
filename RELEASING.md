@@ -19,7 +19,7 @@ The npm package and the GitHub repository must be public for npm provenance. In 
 - Workflow filename: `release.yml`
 - Environment: `npm`
 
-A Trusted Publisher can only be added to a package that already exists. For the very first npm publish (1.0.0) only: create a granular npm token with publish rights on `@redkern` and a short expiry, store it as the `NPM_BOOTSTRAP_TOKEN` secret of the `npm` environment, push the tag, then add the Trusted Publisher above, delete the secret and revoke the token. Later releases use OIDC only; never store a long-lived `NPM_TOKEN`. In GitHub, create the `npm` environment with required reviewers and protect `v*` tags so only release maintainers can create them.
+The first npm publish (1.0.0) used a bootstrap token. Releases from 1.0.1 use Trusted Publishing only; the workflow does not use or fall back to `NPM_BOOTSTRAP_TOKEN`. Once the Trusted Publisher is validated, delete the bootstrap secret and revoke its token. Never store a long-lived `NPM_TOKEN`. In GitHub, create the `npm` environment with required reviewers and protect `v*` tags so only release maintainers can create them.
 
 ## Release order
 

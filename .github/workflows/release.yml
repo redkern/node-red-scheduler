@@ -102,18 +102,9 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           awk -v v="$VERSION" '$0 ~ "^## " v " " {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
           gh release create "$GITHUB_REF_NAME" redkern-node-red-scheduler-*.tgz --prerelease --title "$GITHUB_REF_NAME" --notes-file notes.md
-      # OIDC Trusted Publishing; NPM_BOOTSTRAP_TOKEN is only for the very first
-      # publish (a Trusted Publisher can't be added before the package exists).
       - name: Publish to npm
         if: ${{ !contains(github.ref_name, '-') }}
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
-        run: |
-          if [ -n "$NODE_AUTH_TOKEN" ]; then
-            npm publish --access public --provenance
-          else
-            env -u NODE_AUTH_TOKEN npm publish --access public --provenance
-          fi
+        run: env -u NODE_AUTH_TOKEN npm publish --access public --provenance
       - name: GitHub release
         if: ${{ !contains(github.ref_name, '-') }}
         env:

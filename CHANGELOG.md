@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 - 2026-12-07
+
+Publish using npm Trusted Publishing instead of the bootstrap token. No runtime changes.
+
 ## 1.0.0 - 2026-12-04
 
 First stable release of the scheduler, including opt-in durable cluster delivery from 1.0.0-rc.2.
